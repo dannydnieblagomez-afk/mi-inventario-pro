@@ -51,7 +51,8 @@ public class MainActivity extends Activity {
         principal.addView(subtitulo);
 
         agregarBoton("PRODUCTOS", this::mostrarProductos);
-        agregarBoton("Registrar compra", () -> aviso());
+        agregarBoton("Registrar compra", this::mostrarCompras);0
+
         agregarBoton("Registrar venta", () -> aviso());
         agregarBoton("Historial de ventas", () -> aviso());
         agregarBoton("Garantías", () -> aviso());
@@ -71,7 +72,132 @@ public class MainActivity extends Activity {
         principal.addView(b,p);
     }
 
-    void aviso() {
+    void mostrarCompras() {
+        Cursor c = db.getReadableDatabase().rawQuery(
+            "SELECT id,nombre FROM productos ORDER BY nombre", null);
+
+        if (!c.moveToFirst()) {
+            c.close();
+            new AlertDialog.Builder(this)
+                .setMessage("Primero debes registrar un producto.")
+                .setPositiveButton("Aceptar",null)
+                .show();
+            return;
+        }
+
+        java.util.ArrayList<String> nombres = new java.util.ArrayList<>();
+        java.util.ArrayList<Integer> ids = new java.util.ArrayList<>();
+
+        do {
+            ids.add(c.getInt(0));
+            nombres.add(c.getString(1));
+        } while (c.moveToNext());
+        c.close();
+
+        LinearLayout campos = new LinearLayout(this);
+        campos.setOrientation(1);
+        campos.setPadding(20,10,20,10);
+
+        Spinner productos = new Spinner(this);
+        productos.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,nombres));
+
+        EditText cantidad = campo("Cantidad comprada");
+        EditText costo = campo("Costo por unidad");
+
+        Spinner moneda = new Spinner(this);
+        String[] monedas = {"USD","CUP"};
+        moneda.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,monedas));
+
+        campos.addView(new TextView(this) {{ setText("Producto"); }});
+        campos.addView(productos);
+        campos.addView(cantidad);
+        campos.addView(new TextView(this) {{ setText("Moneda"); }});
+        campos.addView(moneda);
+        campos.addView(costo);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Registrar compra")
+            .setView(campos)
+            .setPositiveButton("Guardar",null)
+            .setNegativeButton("Cancelar",null)
+            .create();
+
+        dialog.setOnShowListener(d ->
+            dialog.getButton(-1).setOnClickListener(v -> {
+                try {
+                    int q = Integer.parseInt(
+                        cantidad.getText().toString().trim());
+
+                    double precio = Double.parseDouble(
+                        costo.getText().toString().trim().replace(",","."));
+
+                    if (q <= 0 || precio <= 0) {
+                        throw new Exception();
+                    }
+
+                    int indice = productos.getSelectedItemPosition();
+                    int id = ids.get(indice);
+                    String divisa = monedas[moneda.getSelectedItemPosition()];
+                    double total = q * precio;
+
+                    SQLiteDatabase base = db.getWritableDatabase();
+                    base.beginTransaction();
+
+                    try {
+                        ContentValues compra = new ContentValues();
+                        compra.put("producto_id",id);
+                        compra.put("producto",nombres.get(indice));
+                        compra.put("cantidad",q);
+                        compra.put("moneda",divisa);
+                        compra.put("costo_unitario",precio);
+                        compra.put("total",total);
+                        compra.put("fecha",
+                            new java.text.SimpleDateFormat(
+                                "yyyy-MM-dd HH:mm",
+                                java.util.Locale.getDefault()
+                            ).format(new java.util.Date()));
+
+                        base.insertOrThrow("compras",null,compra);
+
+                        Cursor actual = base.rawQuery(
+                            "SELECT stock FROM productos WHERE id=?",
+                            new String[]{String.valueOf(id)});
+
+                        if (actual.moveToFirst()) {
+                            ContentValues cambio = new ContentValues();
+                            cambio.put("stock",actual.getInt(0)+q);
+
+                            if (divisa.equals("USD")) {
+                                cambio.put("costo_usd",precio);
+                            } else {
+                                cambio.put("costo_cup",precio);
+                            }
+
+                            base.update("productos",cambio,"id=?",
+                                new String[]{String.valueOf(id)});
+                        }
+                        actual.close();
+                        base.setTransactionSuccessful();
+                    } finally {
+                        base.endTransaction();
+                    }
+
+                    dialog.dismiss();
+                    mostrarInicio();
+                    Toast.makeText(this,"Compra registrada correctamente",
+                        Toast.LENGTH_LONG).show();
+
+                } catch (Exception e) {
+                    Toast.makeText(this,
+                        "Revisa la cantidad y el costo. Ambos deben ser mayores que cero.",
+                        Toast.LENGTH_LONG).show();
+                }
+            })
+        );
+        dialog.show();
+    }    void aviso() {
         Toast.makeText(this, "Este módulo se desarrollará próximamente",
             Toast.LENGTH_SHORT).show();
     }
@@ -284,7 +410,7 @@ public class MainActivity extends Activity {
 
     class DBHelper extends SQLiteOpenHelper {
         DBHelper(Context context) {
-            super(context,"inventario.db",null,1);
+            super(context,"inventario.db",null,2);
         }
 
         public void onCreate(SQLiteDatabase db) {
@@ -296,9 +422,28 @@ public class MainActivity extends Activity {
                 "costo_cup REAL DEFAULT 0," +
                 "venta_usd REAL DEFAULT 0," +
                 "venta_cup REAL DEFAULT 0)");
-        }
+       db.execSQL("CREATE TABLE compras (" +
+    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+    "producto_id INTEGER NOT NULL," +
+    "producto TEXT NOT NULL," +
+    "cantidad INTEGER NOT NULL," +
+    "moneda TEXT NOT NULL," +
+    "costo_unitario REAL NOT NULL," +
+    "total REAL NOT NULL," +
+    "fecha TEXT NOT NULL)"); }
 
         public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
+            if (oldVersion < 2) {
+                db.execSQL("CREATE TABLE compras (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "producto_id INTEGER NOT NULL," +
+                    "producto TEXT NOT NULL," +
+                    "cantidad INTEGER NOT NULL," +
+                    "moneda TEXT NOT NULL," +
+                    "costo_unitario REAL NOT NULL," +
+                    "total REAL NOT NULL," +
+                    "fecha TEXT NOT NULL)");
+            }
         }
     }
 }
