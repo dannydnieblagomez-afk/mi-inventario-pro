@@ -1,29 +1,36 @@
 package com.inventariopro.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.ScrollView;
+import android.widget.*;
+import android.content.*;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
 
 public class MainActivity extends Activity {
 
     LinearLayout principal;
+    DBHelper db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        db = new DBHelper(this);
+        mostrarInicio();
+    }
 
+    void mostrarInicio() {
         ScrollView scroll = new ScrollView(this);
         principal = new LinearLayout(this);
-        principal.setOrientation(LinearLayout.VERTICAL);
+        principal.setOrientation(1);
         principal.setPadding(24, 30, 24, 30);
-        principal.setBackgroundColor(Color.rgb(245, 247, 250));
-
+        principal.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(principal);
         setContentView(scroll);
 
@@ -31,7 +38,7 @@ public class MainActivity extends Activity {
         titulo.setText("MI INVENTARIO PRO");
         titulo.setTextSize(25);
         titulo.setTypeface(null, Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(25, 45, 75));
+        titulo.setTextColor(Color.rgb(25,45,75));
         titulo.setGravity(Gravity.CENTER);
         principal.addView(titulo);
 
@@ -40,76 +47,258 @@ public class MainActivity extends Activity {
         subtitulo.setTextSize(14);
         subtitulo.setGravity(Gravity.CENTER);
         subtitulo.setTextColor(Color.DKGRAY);
-        subtitulo.setPadding(0, 8, 0, 25);
+        subtitulo.setPadding(0,8,0,25);
         principal.addView(subtitulo);
 
-        agregarSeccion("RESUMEN GENERAL");
-        agregarTarjeta("Capital invertido", "USD: 0.00     CUP: 0.00");
-        agregarTarjeta("Ganancias acumuladas", "USD: 0.00     CUP: 0.00");
-        agregarTarjeta("Productos en inventario", "0 productos");
-
-        agregarSeccion("GESTIÓN");
-        agregarBoton("Registrar producto");
-        agregarBoton("Registrar compra");
-        agregarBoton("Registrar venta");
-        agregarBoton("Historial de ventas");
-
-        agregarSeccion("CONTROL");
-        agregarBoton("Garantías");
-        agregarBoton("Inversión y rentabilidad");
-        agregarBoton("Exportar y respaldar datos");
+        agregarBoton("PRODUCTOS", this::mostrarProductos);
+        agregarBoton("Registrar compra", () -> aviso());
+        agregarBoton("Registrar venta", () -> aviso());
+        agregarBoton("Historial de ventas", () -> aviso());
+        agregarBoton("Garantías", () -> aviso());
+        agregarBoton("Inversión y rentabilidad", () -> aviso());
+        agregarBoton("Exportar y respaldar datos", () -> aviso());
     }
 
-    private void agregarSeccion(String texto) {
-        TextView vista = new TextView(this);
-        vista.setText(texto);
-        vista.setTextSize(16);
-        vista.setTypeface(null, Typeface.BOLD);
-        vista.setTextColor(Color.rgb(30, 60, 100));
-        vista.setPadding(0, 20, 0, 10);
-        principal.addView(vista);
-    }
-
-    private void agregarTarjeta(String titulo, String valor) {
-        LinearLayout tarjeta = new LinearLayout(this);
-        tarjeta.setOrientation(LinearLayout.VERTICAL);
-        tarjeta.setPadding(18, 15, 18, 15);
-        tarjeta.setBackgroundColor(Color.WHITE);
-
-        TextView t = new TextView(this);
-        t.setText(titulo);
-        t.setTextSize(14);
-        t.setTextColor(Color.DKGRAY);
-
-        TextView v = new TextView(this);
-        v.setText(valor);
-        v.setTextSize(19);
-        v.setTypeface(null, Typeface.BOLD);
-        v.setTextColor(Color.rgb(20, 90, 75));
-        v.setPadding(0, 8, 0, 0);
-
-        tarjeta.addView(t);
-        tarjeta.addView(v);
-
+    void agregarBoton(String texto, Runnable accion) {
+        Button b = new Button(this);
+        b.setText(texto);
+        b.setTextSize(16);
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> accion.run());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
             -1, -2);
-        p.setMargins(0, 0, 0, 12);
-        principal.addView(tarjeta, p);
+        p.setMargins(0,8,0,8);
+        principal.addView(b,p);
     }
 
-    private void agregarBoton(String texto) {
-        TextView boton = new TextView(this);
-        boton.setText(texto);
-        boton.setTextSize(16);
-        boton.setTypeface(null, Typeface.BOLD);
-        boton.setTextColor(Color.WHITE);
-        boton.setGravity(Gravity.CENTER);
-        boton.setPadding(15, 18, 15, 18);
-        boton.setBackgroundColor(Color.rgb(35, 90, 145));
+    void aviso() {
+        Toast.makeText(this, "Este módulo se desarrollará próximamente",
+            Toast.LENGTH_SHORT).show();
+    }
 
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-            -1, -2);
-        p.setMargins(0, 0, 0, 12);
-        principal.addView(boton, p);
+    void mostrarProductos() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout lista = new LinearLayout(this);
+        lista.setOrientation(1);
+        lista.setPadding(20,20,20,20);
+        lista.setBackgroundColor(Color.rgb(245,247,250));
+        scroll.addView(lista);
+        setContentView(scroll);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("MIS PRODUCTOS");
+        titulo.setTextSize(23);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setGravity(Gravity.CENTER);
+        lista.addView(titulo);
+
+        Button nuevo = new Button(this);
+        nuevo.setText("＋ Registrar producto");
+        nuevo.setAllCaps(false);
+        nuevo.setOnClickListener(v -> formulario(null));
+        lista.addView(nuevo);
+
+        Cursor c = db.getReadableDatabase().rawQuery(
+            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos ORDER BY nombre",
+            null);
+
+        if (c.getCount() == 0) {
+            TextView vacio = new TextView(this);
+            vacio.setText("Todavía no hay productos registrados.");
+            vacio.setTextSize(16);
+            vacio.setPadding(0,25,0,10);
+            lista.addView(vacio);
+        }
+
+        while (c.moveToNext()) {
+            int id = c.getInt(0);
+            String nombre = c.getString(1);
+            int stock = c.getInt(2);
+            String detalle = "Existencias: " + stock
+                + "\nCosto USD: " + c.getDouble(3)
+                + " | Costo CUP: " + c.getDouble(4)
+                + "\nVenta USD: " + c.getDouble(5)
+                + " | Venta CUP: " + c.getDouble(6);
+
+            TextView item = new TextView(this);
+            item.setText(nombre + "\n" + detalle
+                + "\nToca aquí para editar o eliminar");
+            item.setTextSize(15);
+            item.setTextColor(Color.rgb(35,45,60));
+            item.setPadding(15,15,15,15);
+            item.setBackgroundColor(Color.WHITE);
+
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                -1,-2);
+            p.setMargins(0,12,0,4);
+            lista.addView(item,p);
+
+            item.setOnClickListener(v -> opcionesProducto(id));
+        }
+        c.close();
+
+        Button volver = new Button(this);
+        volver.setText("Volver al inicio");
+        volver.setAllCaps(false);
+        volver.setOnClickListener(v -> mostrarInicio());
+        lista.addView(volver);
+    }
+
+    void formulario(Cursor producto) {
+        boolean editar = producto != null;
+        int id = editar ? producto.getInt(0) : -1;
+
+        LinearLayout campos = new LinearLayout(this);
+        campos.setOrientation(1);
+        campos.setPadding(20,5,20,5);
+
+        EditText nombre = campo("Nombre del producto");
+        EditText stock = campo("Cantidad inicial");
+        EditText costoUsd = campo("Costo por unidad en USD");
+        EditText costoCup = campo("Costo por unidad en CUP");
+        EditText ventaUsd = campo("Precio de venta por unidad en USD");
+        EditText ventaCup = campo("Precio de venta por unidad en CUP");
+
+        campos.addView(nombre);
+        campos.addView(stock);
+        campos.addView(costoUsd);
+        campos.addView(costoCup);
+        campos.addView(ventaUsd);
+        campos.addView(ventaCup);
+
+        if (editar) {
+            nombre.setText(producto.getString(1));
+            stock.setText(producto.getString(2));
+            costoUsd.setText(producto.getString(3));
+            costoCup.setText(producto.getString(4));
+            ventaUsd.setText(producto.getString(5));
+            ventaCup.setText(producto.getString(6));
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(editar ? "Editar producto" : "Nuevo producto")
+            .setView(campos)
+            .setPositiveButton("Guardar",null)
+            .setNegativeButton("Cancelar",null)
+            .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(-1).setOnClickListener(v -> {
+            String n = nombre.getText().toString().trim();
+            if (n.isEmpty()) {
+                nombre.setError("Escribe el nombre");
+                return;
+            }
+
+            int cantidad;
+            try {
+                cantidad = Integer.parseInt(stock.getText().toString().trim());
+                if (cantidad < 0) throw new Exception();
+            } catch (Exception e) {
+                stock.setError("Escribe una cantidad válida");
+                return;
+            }
+
+            try {
+                double cu = numero(costoUsd);
+                double cc = numero(costoCup);
+                double vu = numero(ventaUsd);
+                double vc = numero(ventaCup);
+
+                SQLiteDatabase base = db.getWritableDatabase();
+                ContentValues valores = new ContentValues();
+                valores.put("nombre",n);
+                valores.put("stock",cantidad);
+                valores.put("costo_usd",cu);
+                valores.put("costo_cup",cc);
+                valores.put("venta_usd",vu);
+                valores.put("venta_cup",vc);
+
+                if (editar) {
+                    base.update("productos",valores,"id=?",
+                        new String[]{String.valueOf(id)});
+                } else {
+                    base.insert("productos",null,valores);
+                }
+
+                dialog.dismiss();
+                mostrarProductos();
+                Toast.makeText(this,"Producto guardado",
+                    Toast.LENGTH_SHORT).show();
+
+            } catch (Exception e) {
+                Toast.makeText(this,"Revisa los precios introducidos",
+                    Toast.LENGTH_LONG).show();
+            }
+        }));
+        dialog.show();
+    }
+
+    EditText campo(String pista) {
+        EditText e = new EditText(this);
+        e.setHint(pista);
+        e.setSingleLine(true);
+        e.setPadding(10,8,10,8);
+        return e;
+    }
+
+    double numero(EditText e) {
+        String s = e.getText().toString().trim().replace(",",".");
+        return s.isEmpty() ? 0 : Double.parseDouble(s);
+    }
+
+    void opcionesProducto(int id) {
+        new AlertDialog.Builder(this)
+            .setTitle("Producto")
+            .setItems(new String[]{"Editar","Eliminar","Cancelar"},
+                (dialog,opcion) -> {
+                    if (opcion == 0) editarProducto(id);
+                    if (opcion == 1) confirmarEliminar(id);
+                }).show();
+    }
+
+    void editarProducto(int id) {
+        Cursor c = db.getReadableDatabase().rawQuery(
+            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos WHERE id=?",
+            new String[]{String.valueOf(id)});
+        if (c.moveToFirst()) {
+            Cursor copia = c;
+            formulario(copia);
+        } else {
+            c.close();
+        }
+    }
+
+    void confirmarEliminar(int id) {
+        new AlertDialog.Builder(this)
+            .setTitle("Eliminar producto")
+            .setMessage("¿Seguro que deseas eliminar este producto?")
+            .setPositiveButton("Eliminar",(d,w) -> {
+                db.getWritableDatabase().delete("productos","id=?",
+                    new String[]{String.valueOf(id)});
+                mostrarProductos();
+            })
+            .setNegativeButton("Cancelar",null)
+            .show();
+    }
+
+    class DBHelper extends SQLiteOpenHelper {
+        DBHelper(Context context) {
+            super(context,"inventario.db",null,1);
+        }
+
+        public void onCreate(SQLiteDatabase db) {
+            db.execSQL("CREATE TABLE productos (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "nombre TEXT NOT NULL," +
+                "stock INTEGER NOT NULL," +
+                "costo_usd REAL DEFAULT 0," +
+                "costo_cup REAL DEFAULT 0," +
+                "venta_usd REAL DEFAULT 0," +
+                "venta_cup REAL DEFAULT 0)");
+        }
+
+        public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
+        }
     }
 }
