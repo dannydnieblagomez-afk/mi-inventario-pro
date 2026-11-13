@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         principal.addView(subtitulo);
 
         agregarBoton("PRODUCTOS", this::mostrarProductos);
-        agregarBoton("Registrar compra", this::mostrarCompras);0
+        agregarBoton("Registrar compra", this::mostrarCompras);
 
         agregarBoton("Registrar venta", () -> aviso());
         agregarBoton("Historial de ventas", () -> aviso());
