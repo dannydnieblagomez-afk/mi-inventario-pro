@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
 
     class DBHelper extends SQLiteOpenHelper {
         DBHelper(Context context) {
-            super(context,"inventario.db",null,2);
+            super(context,"inventario.db",null,3);
         }
 
         public void onCreate(SQLiteDatabase db) {
@@ -430,7 +430,20 @@ public class MainActivity extends Activity {
     "moneda TEXT NOT NULL," +
     "costo_unitario REAL NOT NULL," +
     "total REAL NOT NULL," +
-    "fecha TEXT NOT NULL)"); }
+    "fecha TEXT NOT NULL)");
+       db.execSQL("CREATE TABLE ventas (" +
+           "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+           "producto_id INTEGER NOT NULL," +
+           "producto TEXT NOT NULL," +
+           "cantidad INTEGER NOT NULL," +
+           "moneda TEXT NOT NULL," +
+           "precio_unitario REAL NOT NULL," +
+           "costo_unitario REAL NOT NULL," +
+           "ganancia REAL NOT NULL," +
+           "garantia_dias INTEGER NOT NULL," +
+           "fecha TEXT NOT NULL," +
+           "fecha_vencimiento TEXT NOT NULL)");
+        }
 
         public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
             if (oldVersion < 2) {
@@ -443,6 +456,21 @@ public class MainActivity extends Activity {
                     "costo_unitario REAL NOT NULL," +
                     "total REAL NOT NULL," +
                     "fecha TEXT NOT NULL)");
+            }
+            if (oldVersion < 3) {
+                db.execSQL("CREATE TABLE ventas (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "producto_id INTEGER NOT NULL," +
+                    "producto TEXT NOT NULL," +
+                    "cantidad INTEGER NOT NULL," +
+                    "moneda TEXT NOT NULL," +
+                    "precio_unitario REAL NOT NULL," +
+                    "costo_unitario REAL NOT NULL," +
+                    "ganancia REAL NOT NULL," +
+                    "garantia_dias INTEGER NOT NULL," +
+                    "fecha TEXT NOT NULL," +
+                    "fecha_vencimiento TEXT NOT NULL)");
+            }
             }
         }
     }
