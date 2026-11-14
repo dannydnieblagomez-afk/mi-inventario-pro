@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
         agregarBoton("PRODUCTOS", this::mostrarProductos);
         agregarBoton("Registrar compra", this::mostrarCompras);
 
-        agregarBoton("Registrar venta", () -> aviso());
+        agregarBoton("Registrar venta", this::mostrarVentas);
         agregarBoton("Historial de ventas", () -> aviso());
         agregarBoton("Garantías", () -> aviso());
         agregarBoton("Inversión y rentabilidad", () -> aviso());
@@ -197,6 +197,153 @@ public class MainActivity extends Activity {
             })
         );
         dialog.show();
+    void mostrarVentas() {
+        SQLiteDatabase base = db.getReadableDatabase();
+        Cursor c = base.rawQuery(
+            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos ORDER BY nombre",
+            null);
+
+        if (c.getCount() == 0) {
+            c.close();
+            Toast.makeText(this,"Primero registra un producto",Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        java.util.ArrayList<Integer> ids = new java.util.ArrayList<>();
+        java.util.ArrayList<String> nombres = new java.util.ArrayList<>();
+        java.util.ArrayList<Integer> stocks = new java.util.ArrayList<>();
+        java.util.ArrayList<Double> costosUsd = new java.util.ArrayList<>();
+        java.util.ArrayList<Double> costosCup = new java.util.ArrayList<>();
+        java.util.ArrayList<Double> ventasUsd = new java.util.ArrayList<>();
+        java.util.ArrayList<Double> ventasCup = new java.util.ArrayList<>();
+
+        while (c.moveToNext()) {
+            ids.add(c.getInt(0));
+            nombres.add(c.getString(1));
+            stocks.add(c.getInt(2));
+            costosUsd.add(c.getDouble(3));
+            costosCup.add(c.getDouble(4));
+            ventasUsd.add(c.getDouble(5));
+            ventasCup.add(c.getDouble(6));
+        }
+        c.close();
+
+        LinearLayout campos = new LinearLayout(this);
+        campos.setOrientation(1);
+        campos.setPadding(25,10,25,10);
+
+        Spinner producto = new Spinner(this);
+        producto.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,nombres));
+        campos.addView(producto);
+
+        TextView existencia = new TextView(this);
+        campos.addView(existencia);
+
+        EditText cantidad = campo("Cantidad que se vende");
+        campos.addView(cantidad);
+
+        Spinner moneda = new Spinner(this);
+        moneda.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"USD","CUP"}));
+        campos.addView(moneda);
+
+        Spinner garantia = new Spinner(this);
+        garantia.setAdapter(new ArrayAdapter<>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"3","4","5","6","7"}));
+        campos.addView(new TextView(this) {{ setText("Días de garantía"); }});
+        campos.addView(garantia);
+
+        Runnable actualizar = () -> {
+            int pos = producto.getSelectedItemPosition();
+            existencia.setText("Existencias disponibles: " + stocks.get(pos));
+        };
+        producto.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                actualizar.run();
+            }
+            public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
+        actualizar.run();
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Registrar venta")
+            .setView(campos)
+            .setPositiveButton("Registrar",null)
+            .setNegativeButton("Cancelar",null)
+            .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(-1).setOnClickListener(v -> {
+            int pos = producto.getSelectedItemPosition();
+            int unidades;
+            try {
+                unidades = Integer.parseInt(cantidad.getText().toString().trim());
+                if (unidades <= 0 || unidades > stocks.get(pos)) {
+                    cantidad.setError("Cantidad no válida o superior a las existencias");
+                    return;
+                }
+            } catch (Exception e) {
+                cantidad.setError("Escribe una cantidad válida");
+                return;
+            }
+
+            boolean usd = moneda.getSelectedItemPosition() == 0;
+            double precio = usd ? ventasUsd.get(pos) : ventasCup.get(pos);
+            double costo = usd ? costosUsd.get(pos) : costosCup.get(pos);
+
+            if (precio <= 0 || costo <= 0) {
+                Toast.makeText(this,"Configura el costo y precio de venta del producto",Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            int dias = Integer.parseInt(garantia.getSelectedItem().toString());
+            java.util.Calendar calendario = java.util.Calendar.getInstance();
+            java.text.SimpleDateFormat formato =
+                new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.getDefault());
+            String fecha = formato.format(calendario.getTime());
+            calendario.add(java.util.Calendar.DAY_OF_YEAR,dias);
+            String vencimiento = formato.format(calendario.getTime());
+
+            SQLiteDatabase escritura = db.getWritableDatabase();
+            escritura.beginTransaction();
+            try {
+                ContentValues venta = new ContentValues();
+                venta.put("producto_id",ids.get(pos));
+                venta.put("producto",nombres.get(pos));
+                venta.put("cantidad",unidades);
+                venta.put("moneda",usd ? "USD" : "CUP");
+                venta.put("precio_unitario",precio);
+                venta.put("costo_unitario",costo);
+                venta.put("ganancia",(precio-costo)*unidades);
+                venta.put("garantia_dias",dias);
+                venta.put("fecha",fecha);
+                venta.put("fecha_vencimiento",vencimiento);
+                escritura.insertOrThrow("ventas",null,venta);
+
+                ContentValues cambio = new ContentValues();
+                cambio.put("stock",stocks.get(pos)-unidades);
+                escritura.update("productos",cambio,"id=?",
+                    new String[]{String.valueOf(ids.get(pos))});
+
+                escritura.setTransactionSuccessful();
+            } catch (Exception e) {
+                Toast.makeText(this,"No se pudo registrar la venta",Toast.LENGTH_LONG).show();
+                return;
+            } finally {
+                escritura.endTransaction();
+            }
+
+            dialog.dismiss();
+            mostrarInicio();
+            Toast.makeText(this,"Venta registrada. Ganancia: "+
+                ((precio-costo)*unidades)+" "+(usd ? "USD" : "CUP"),
+                Toast.LENGTH_LONG).show();
+        }));
+        dialog.show();
+    }
+
     }    void aviso() {
         Toast.makeText(this, "Este módulo se desarrollará próximamente",
             Toast.LENGTH_SHORT).show();
