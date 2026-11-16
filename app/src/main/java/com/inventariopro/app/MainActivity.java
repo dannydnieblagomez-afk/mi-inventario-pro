@@ -314,6 +314,7 @@ public class MainActivity extends Activity {
 
             SQLiteDatabase escritura = db.getWritableDatabase();
             escritura.beginTransaction();
+            long ventaId = -1;
             try {
                 ContentValues venta = new ContentValues();
                 venta.put("producto_id",ids.get(pos));
@@ -326,8 +327,7 @@ public class MainActivity extends Activity {
                 venta.put("garantia_dias",dias);
                 venta.put("fecha",fecha);
                 venta.put("fecha_vencimiento",vencimiento);
-                long ventaId = escritura.insertOrThrow("ventas",null,venta);
-                WarrantyNotifications.scheduleForSale(this, ventaId, nombres.get(pos), vencimiento);
+                ventaId = escritura.insertOrThrow("ventas",null,venta);
 
                 ContentValues cambio = new ContentValues();
                 cambio.put("stock",stocks.get(pos)-unidades);
@@ -341,6 +341,7 @@ public class MainActivity extends Activity {
             } finally {
                 escritura.endTransaction();
             }
+            WarrantyNotifications.scheduleForSale(this, ventaId, nombres.get(pos), vencimiento);
 
             dialog.dismiss();
             mostrarInicio();
