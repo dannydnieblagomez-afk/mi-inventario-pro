@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 901);
         }
+        WarrantyNotifications.requestExactAlarmAccess(this);
         WarrantyNotifications.scheduleAll(this);
         mostrarInicio();
     }
@@ -255,10 +256,15 @@ public class MainActivity extends Activity {
             new String[]{"USD","CUP"}));
         campos.addView(moneda);
 
+        EditText cliente = campo("Nombre del cliente");
+        campos.addView(new TextView(this) {{ setText("Nombre del cliente"); }});
+        campos.addView(cliente);
+
         Spinner garantia = new Spinner(this);
+        String[] diasGarantia = new String[10];
+        for (int i=0;i<10;i++) diasGarantia[i] = String.valueOf(i+1);
         garantia.setAdapter(new ArrayAdapter<>(this,
-            android.R.layout.simple_spinner_dropdown_item,
-            new String[]{"3","4","5","6","7"}));
+            android.R.layout.simple_spinner_dropdown_item,diasGarantia));
         campos.addView(new TextView(this) {{ setText("Días de garantía"); }});
         campos.addView(garantia);
 
@@ -304,12 +310,17 @@ public class MainActivity extends Activity {
                 return;
             }
 
+            String nombreCliente = cliente.getText().toString().trim();
             int dias = Integer.parseInt(garantia.getSelectedItem().toString());
             java.util.Calendar calendario = java.util.Calendar.getInstance();
             java.text.SimpleDateFormat formato =
                 new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.getDefault());
             String fecha = formato.format(calendario.getTime());
             calendario.add(java.util.Calendar.DAY_OF_YEAR,dias);
+            calendario.set(java.util.Calendar.HOUR_OF_DAY,17);
+            calendario.set(java.util.Calendar.MINUTE,0);
+            calendario.set(java.util.Calendar.SECOND,0);
+            calendario.set(java.util.Calendar.MILLISECOND,0);
             String vencimiento = formato.format(calendario.getTime());
 
             SQLiteDatabase escritura = db.getWritableDatabase();
@@ -319,6 +330,7 @@ public class MainActivity extends Activity {
                 ContentValues venta = new ContentValues();
                 venta.put("producto_id",ids.get(pos));
                 venta.put("producto",nombres.get(pos));
+                venta.put("cliente",nombreCliente);
                 venta.put("cantidad",unidades);
                 venta.put("moneda",usd ? "USD" : "CUP");
                 venta.put("precio_unitario",precio);
@@ -341,7 +353,7 @@ public class MainActivity extends Activity {
             } finally {
                 escritura.endTransaction();
             }
-            WarrantyNotifications.scheduleForSale(this, ventaId, nombres.get(pos), vencimiento);
+            WarrantyNotifications.scheduleForSale(this, ventaId, nombres.get(pos), nombreCliente, vencimiento);
 
             dialog.dismiss();
             mostrarInicio();
@@ -435,7 +447,7 @@ public class MainActivity extends Activity {
         lista.addView(titulo);
 
         Cursor c = db.getReadableDatabase().rawQuery(
-            "SELECT producto,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",
+            "SELECT producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",
             null);
 
         if (!c.moveToFirst()) {
@@ -447,18 +459,20 @@ public class MainActivity extends Activity {
         } else {
             do {
                 String producto = c.getString(0);
-                int cantidad = c.getInt(1);
-                String moneda = c.getString(2);
-                double precio = c.getDouble(3);
-                double costo = c.getDouble(4);
-                double ganancia = c.getDouble(5);
-                int garantia = c.getInt(6);
-                String fecha = c.getString(7);
-                String vencimiento = c.getString(8);
+                String cliente = c.getString(1);
+                int cantidad = c.getInt(2);
+                String moneda = c.getString(3);
+                double precio = c.getDouble(4);
+                double costo = c.getDouble(5);
+                double ganancia = c.getDouble(6);
+                int garantia = c.getInt(7);
+                String fecha = c.getString(8);
+                String vencimiento = c.getString(9);
                 double total = precio * cantidad;
 
                 TextView item = new TextView(this);
                 item.setText(producto
+                    + "\nCliente: " + (cliente == null || cliente.isEmpty() ? "No especificado" : cliente)
                     + "\nCantidad: " + cantidad
                     + "\nPrecio unitario: " + String.format(java.util.Locale.getDefault(),"%.2f",precio) + " " + moneda
                     + "\nTotal de venta: " + String.format(java.util.Locale.getDefault(),"%.2f",total) + " " + moneda
@@ -505,7 +519,7 @@ public class MainActivity extends Activity {
         lista.addView(titulo);
 
         Cursor c = db.getReadableDatabase().rawQuery(
-            "SELECT producto,cantidad,moneda,fecha,fecha_vencimiento,garantia_dias FROM ventas ORDER BY fecha_vencimiento ASC",
+            "SELECT producto,cliente,cantidad,moneda,fecha,fecha_vencimiento,garantia_dias FROM ventas ORDER BY fecha_vencimiento ASC",
             null);
 
         int vencidas = 0;
@@ -519,11 +533,12 @@ public class MainActivity extends Activity {
 
         while (c.moveToNext()) {
             String producto = c.getString(0);
-            int cantidad = c.getInt(1);
-            String moneda = c.getString(2);
-            String fecha = c.getString(3);
-            String vencimiento = c.getString(4);
-            int dias = c.getInt(5);
+            String cliente = c.getString(1);
+            int cantidad = c.getInt(2);
+            String moneda = c.getString(3);
+            String fecha = c.getString(4);
+            String vencimiento = c.getString(5);
+            int dias = c.getInt(6);
 
             try {
                 java.util.Date fechaVencimiento = formato.parse(vencimiento);
@@ -542,6 +557,7 @@ public class MainActivity extends Activity {
 
                 TextView item = new TextView(this);
                 item.setText(producto
+                    + "\nCliente: " + (cliente == null || cliente.isEmpty() ? "No especificado" : cliente)
                     + "\nCantidad vendida: " + cantidad
                     + "\nFecha de venta: " + fecha
                     + "\nDuración: " + dias + " días"
@@ -757,19 +773,20 @@ public class MainActivity extends Activity {
         c.close();
 
         csv.append("\nVENTAS\n");
-        csv.append("ID,Producto,Cantidad,Moneda,Precio unitario,Costo unitario,Ganancia,Días de garantía,Fecha,Vencimiento\n");
-        c = base.rawQuery("SELECT id,producto,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id",null);
+        csv.append("ID,Producto,Cliente,Cantidad,Moneda,Precio unitario,Costo unitario,Ganancia,Días de garantía,Fecha,Vencimiento\n");
+        c = base.rawQuery("SELECT id,producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id",null);
         while (c.moveToNext()) {
             csv.append(c.getInt(0)).append(",")
                 .append(csvCampo(c.getString(1))).append(",")
-                .append(c.getInt(2)).append(",")
-                .append(csvCampo(c.getString(3))).append(",")
-                .append(c.getDouble(4)).append(",")
+                .append(csvCampo(c.getString(2))).append(",")
+                .append(c.getInt(3)).append(",")
+                .append(csvCampo(c.getString(4))).append(",")
                 .append(c.getDouble(5)).append(",")
                 .append(c.getDouble(6)).append(",")
-                .append(c.getInt(7)).append(",")
-                .append(csvCampo(c.getString(8))).append(",")
-                .append(csvCampo(c.getString(9))).append("\n");
+                .append(c.getDouble(7)).append(",")
+                .append(c.getInt(8)).append(",")
+                .append(csvCampo(c.getString(9))).append(",")
+                .append(csvCampo(c.getString(10))).append("\n");
         }
         c.close();
 
@@ -896,7 +913,7 @@ public class MainActivity extends Activity {
             Cursor version = prueba.rawQuery("PRAGMA user_version",null);
             int v = version.moveToFirst() ? version.getInt(0) : 0;
             version.close();
-            if (v != 3) throw new Exception("La copia no corresponde a la versión actual de Mi Inventario Pro.");
+            if (v != 3 && v != 4) throw new Exception("La copia no corresponde a una versión compatible de Mi Inventario Pro.");
             String[][] requeridas = {
                 {"productos","id","nombre","stock","costo_usd","costo_cup","venta_usd","venta_cup"},
                 {"compras","id","producto_id","producto","cantidad","moneda","costo_unitario","total","fecha"},
@@ -914,6 +931,8 @@ public class MainActivity extends Activity {
                         throw new Exception("La copia de seguridad está incompleta o no es compatible.");
                 }
             }
+            if (v >= 4 && !tieneColumna(prueba,"ventas","cliente"))
+                throw new Exception("La copia no contiene el campo de cliente.");
         } finally {
             prueba.close();
         }
@@ -1190,7 +1209,7 @@ public class MainActivity extends Activity {
 
     class DBHelper extends SQLiteOpenHelper {
         DBHelper(Context context) {
-            super(context,"inventario.db",null,3);
+            super(context,"inventario.db",null,4);
         }
 
         public void onCreate(SQLiteDatabase db) {
@@ -1215,6 +1234,7 @@ public class MainActivity extends Activity {
            "id INTEGER PRIMARY KEY AUTOINCREMENT," +
            "producto_id INTEGER NOT NULL," +
            "producto TEXT NOT NULL," +
+           "cliente TEXT DEFAULT ''," +
            "cantidad INTEGER NOT NULL," +
            "moneda TEXT NOT NULL," +
            "precio_unitario REAL NOT NULL," +
@@ -1251,6 +1271,8 @@ public class MainActivity extends Activity {
                     "fecha TEXT NOT NULL," +
                     "fecha_vencimiento TEXT NOT NULL)");
             }
+            if (oldVersion < 4) {
+                db.execSQL("ALTER TABLE ventas ADD COLUMN cliente TEXT DEFAULT ''");
             }
         }
     }
