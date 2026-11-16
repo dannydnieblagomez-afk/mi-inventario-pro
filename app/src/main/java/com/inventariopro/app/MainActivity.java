@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         agregarBoton("Registrar venta", this::mostrarVentas);
         agregarBoton("Historial de ventas", this::mostrarHistorialVentas);
         agregarBoton("Garantías", this::mostrarGarantias);
-        agregarBoton("Inversión y rentabilidad", () -> aviso());
+        agregarBoton("Inversión y rentabilidad", this::mostrarRentabilidad);
         agregarBoton("Exportar y respaldar datos", () -> aviso());
     }
 
@@ -511,6 +511,85 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    }
+
+
+    void mostrarRentabilidad() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout lista = new LinearLayout(this);
+        lista.setOrientation(1);
+        lista.setPadding(20,20,20,20);
+        lista.setBackgroundColor(Color.rgb(245,247,250));
+        scroll.addView(lista);
+        setContentView(scroll);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("INVERSIÓN Y RENTABILIDAD");
+        titulo.setTextSize(23);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setGravity(Gravity.CENTER);
+        titulo.setPadding(0,0,0,18);
+        lista.addView(titulo);
+
+        SQLiteDatabase base = db.getReadableDatabase();
+        double comprasUsd = sumar(base,"SELECT COALESCE(SUM(total),0) FROM compras WHERE moneda='USD'");
+        double comprasCup = sumar(base,"SELECT COALESCE(SUM(total),0) FROM compras WHERE moneda='CUP'");
+        double ventasUsd = sumar(base,"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='USD'");
+        double ventasCup = sumar(base,"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='CUP'");
+        double gananciaUsd = sumar(base,"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='USD'");
+        double gananciaCup = sumar(base,"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='CUP'");
+        double inventarioUsd = sumar(base,"SELECT COALESCE(SUM(stock*costo_usd),0) FROM productos");
+        double inventarioCup = sumar(base,"SELECT COALESCE(SUM(stock*costo_cup),0) FROM productos");
+
+        agregarResumen(lista,"DÓLARES (USD)",
+            "Total invertido en compras: " + dinero(comprasUsd) + " USD"
+            + "\nIngresos por ventas: " + dinero(ventasUsd) + " USD"
+            + "\nGanancia registrada: " + dinero(gananciaUsd) + " USD"
+            + "\nValor del inventario actual: " + dinero(inventarioUsd) + " USD");
+        agregarResumen(lista,"PESOS CUBANOS (CUP)",
+            "Total invertido en compras: " + dinero(comprasCup) + " CUP"
+            + "\nIngresos por ventas: " + dinero(ventasCup) + " CUP"
+            + "\nGanancia registrada: " + dinero(gananciaCup) + " CUP"
+            + "\nValor del inventario actual: " + dinero(inventarioCup) + " CUP");
+
+        TextView nota = new TextView(this);
+        nota.setText("Las cifras se muestran por separado en USD y CUP; no se convierten entre monedas. La ganancia corresponde a las ventas registradas y el inventario se calcula con el costo unitario guardado en cada producto.");
+        nota.setTextSize(13);
+        nota.setTextColor(Color.DKGRAY);
+        nota.setPadding(8,18,8,18);
+        lista.addView(nota);
+
+        Button volver = new Button(this);
+        volver.setText("Volver al inicio");
+        volver.setAllCaps(false);
+        volver.setOnClickListener(v -> mostrarInicio());
+        lista.addView(volver);
+    }
+
+    double sumar(SQLiteDatabase base,String consulta) {
+        Cursor c = base.rawQuery(consulta,null);
+        double resultado = 0;
+        if (c.moveToFirst()) resultado = c.getDouble(0);
+        c.close();
+        return resultado;
+    }
+
+    String dinero(double valor) {
+        return String.format(java.util.Locale.getDefault(),"%.2f",valor);
+    }
+
+    void agregarResumen(LinearLayout lista,String encabezado,String detalle) {
+        TextView item = new TextView(this);
+        item.setText(encabezado + "\n" + detalle);
+        item.setTextSize(16);
+        item.setTypeface(null,Typeface.BOLD);
+        item.setTextColor(Color.rgb(35,45,60));
+        item.setPadding(16,16,16,16);
+        item.setBackgroundColor(Color.WHITE);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(0,8,0,8);
+        lista.addView(item,p);
     }
 
     void aviso() {
