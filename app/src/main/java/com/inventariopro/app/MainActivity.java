@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         agregarBoton("Registrar compra", this::mostrarCompras);
 
         agregarBoton("Registrar venta", this::mostrarVentas);
-        agregarBoton("Historial de ventas", () -> aviso());
+        agregarBoton("Historial de ventas", this::mostrarHistorialVentas);
         agregarBoton("Garantías", () -> aviso());
         agregarBoton("Inversión y rentabilidad", () -> aviso());
         agregarBoton("Exportar y respaldar datos", () -> aviso());
@@ -343,6 +343,76 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_LONG).show();
         }));
         dialog.show();
+    }
+
+
+    void mostrarHistorialVentas() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout lista = new LinearLayout(this);
+        lista.setOrientation(1);
+        lista.setPadding(20,20,20,20);
+        lista.setBackgroundColor(Color.rgb(245,247,250));
+        scroll.addView(lista);
+        setContentView(scroll);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("HISTORIAL DE VENTAS");
+        titulo.setTextSize(23);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setGravity(Gravity.CENTER);
+        titulo.setPadding(0,0,0,18);
+        lista.addView(titulo);
+
+        Cursor c = db.getReadableDatabase().rawQuery(
+            "SELECT producto,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",
+            null);
+
+        if (!c.moveToFirst()) {
+            TextView vacio = new TextView(this);
+            vacio.setText("Todavía no hay ventas registradas.");
+            vacio.setTextSize(16);
+            vacio.setPadding(0,20,0,20);
+            lista.addView(vacio);
+        } else {
+            do {
+                String producto = c.getString(0);
+                int cantidad = c.getInt(1);
+                String moneda = c.getString(2);
+                double precio = c.getDouble(3);
+                double costo = c.getDouble(4);
+                double ganancia = c.getDouble(5);
+                int garantia = c.getInt(6);
+                String fecha = c.getString(7);
+                String vencimiento = c.getString(8);
+                double total = precio * cantidad;
+
+                TextView item = new TextView(this);
+                item.setText(producto
+                    + "\nCantidad: " + cantidad
+                    + "\nPrecio unitario: " + String.format(java.util.Locale.getDefault(),"%.2f",precio) + " " + moneda
+                    + "\nTotal de venta: " + String.format(java.util.Locale.getDefault(),"%.2f",total) + " " + moneda
+                    + "\nGanancia: " + String.format(java.util.Locale.getDefault(),"%.2f",ganancia) + " " + moneda
+                    + "\nGarantía: " + garantia + " días"
+                    + "\nFecha: " + fecha
+                    + "\nVence la garantía: " + vencimiento);
+                item.setTextSize(15);
+                item.setTextColor(Color.rgb(35,45,60));
+                item.setPadding(16,16,16,16);
+                item.setBackgroundColor(Color.WHITE);
+
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
+                p.setMargins(0,8,0,8);
+                lista.addView(item,p);
+            } while (c.moveToNext());
+        }
+        c.close();
+
+        Button volver = new Button(this);
+        volver.setText("Volver al inicio");
+        volver.setAllCaps(false);
+        volver.setOnClickListener(v -> mostrarInicio());
+        lista.addView(volver);
     }
 
     void aviso() {
