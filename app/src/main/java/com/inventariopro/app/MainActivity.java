@@ -111,42 +111,40 @@ public class MainActivity extends Activity {
         return fondo;
     }
 
-    // Tema visual uniforme para todas las pantallas de la aplicación.
+    // Tema oscuro uniforme para todas las pantallas y formularios.
     void aplicarTema(View vista) {
-        if (vista instanceof ScrollView) {
-            vista.setBackgroundColor(Color.rgb(244,247,251));
+        if (vista instanceof ScrollView || vista instanceof LinearLayout) {
+            vista.setBackgroundColor(Color.rgb(18,25,35));
         }
-        if (vista instanceof LinearLayout) {
-            vista.setBackgroundColor(Color.rgb(244,247,251));
-        }
+
         if (vista instanceof Button) {
             Button boton = (Button) vista;
             boton.setAllCaps(false);
-            boton.setTextColor(Color.WHITE);
+            boton.setTextColor(Color.rgb(255,255,255));
             boton.setTextSize(15);
             boton.setTypeface(null, Typeface.BOLD);
             boton.setPadding(18,13,18,13);
             boton.setMinHeight(54);
-            boton.setBackground(fondoRedondeado(Color.rgb(35,91,145)));
+            boton.setBackground(fondoRedondeado(Color.rgb(39,103,165)));
             boton.setElevation(3);
         } else if (vista instanceof EditText) {
             EditText entrada = (EditText) vista;
-            entrada.setTextColor(Color.rgb(35,48,65));
-            entrada.setHintTextColor(Color.rgb(125,139,153));
+            entrada.setTextColor(Color.rgb(240,244,250));
+            entrada.setHintTextColor(Color.rgb(158,173,191));
             entrada.setTextSize(16);
             entrada.setPadding(14,12,14,12);
-            entrada.setBackground(fondoRedondeado(Color.rgb(235,241,248)));
+            entrada.setBackground(fondoRedondeado(Color.rgb(39,52,69)));
         } else if (vista instanceof TextView) {
             TextView texto = (TextView) vista;
-            texto.setTextColor(Color.rgb(43,57,73));
+            texto.setTextColor(Color.rgb(226,234,244));
             texto.setTextSize(15);
             if (texto.getText() != null && texto.getText().toString().contains("\\n")) {
                 texto.setPadding(17,16,17,16);
-                texto.setBackground(fondoRedondeado(Color.WHITE));
+                texto.setBackground(fondoRedondeado(Color.rgb(31,43,58)));
                 texto.setElevation(2);
             }
         } else if (vista instanceof Spinner) {
-            vista.setBackgroundColor(Color.rgb(235,241,248));
+            vista.setBackground(fondoRedondeado(Color.rgb(39,52,69)));
             vista.setPadding(8,6,8,6);
         }
 
@@ -157,7 +155,6 @@ public class MainActivity extends Activity {
             }
         }
     }
-
     void mostrarCompras() {
         Cursor c = db.getReadableDatabase().rawQuery(
             "SELECT id,nombre FROM productos ORDER BY nombre", null);
