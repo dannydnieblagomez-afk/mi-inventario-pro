@@ -345,7 +345,7 @@ public class MainActivity extends Activity {
         dialog.show();
     }
 
-    }    void aviso() {
+    void aviso() {
         Toast.makeText(this, "Este módulo se desarrollará próximamente",
             Toast.LENGTH_SHORT).show();
     }
