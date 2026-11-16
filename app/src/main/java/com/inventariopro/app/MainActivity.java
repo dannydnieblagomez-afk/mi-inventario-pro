@@ -56,7 +56,6 @@ public class MainActivity extends Activity {
         principal.setBackgroundColor(Color.rgb(242,246,250));
         scroll.addView(principal);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("MI INVENTARIO PRO");
@@ -83,6 +82,8 @@ public class MainActivity extends Activity {
         agregarBoton("Garantías", this::mostrarGarantias);
         agregarBoton("Inversión y rentabilidad", this::mostrarRentabilidad);
         agregarBoton("Exportar y respaldar datos", this::mostrarExportarRespaldar);
+    
+        aplicarTema(scroll);
     }
 
     void agregarBoton(String texto, Runnable accion) {
@@ -282,6 +283,7 @@ public class MainActivity extends Activity {
             })
         );
         dialog.show();
+        aplicarTema(dialog.getWindow().getDecorView());
     }
     void mostrarVentas() {
         SQLiteDatabase base = db.getReadableDatabase();
@@ -441,6 +443,7 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_LONG).show();
         }));
         dialog.show();
+        aplicarTema(dialog.getWindow().getDecorView());
     }
 
 
@@ -453,7 +456,6 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("HISTORIAL DE COMPRAS");
@@ -506,6 +508,8 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    
+        aplicarTema(scroll);
     }
 
 
@@ -518,7 +522,6 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("HISTORIAL DE VENTAS");
@@ -580,6 +583,8 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    
+        aplicarTema(scroll);
     }
 
 
@@ -592,7 +597,6 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("CONTROL DE GARANTÍAS");
@@ -682,6 +686,8 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    
+        aplicarTema(scroll);
     }
 
 
@@ -694,7 +700,6 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("INVERSIÓN Y RENTABILIDAD");
@@ -738,6 +743,8 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    
+        aplicarTema(scroll);
     }
 
     double sumar(SQLiteDatabase base,String consulta) {
@@ -780,7 +787,6 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("EXPORTAR Y RESPALDAR DATOS");
@@ -827,6 +833,8 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    
+        aplicarTema(scroll);
     }
 
     void prepararExportacionCSV() {
@@ -1099,7 +1107,6 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
-        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("MIS PRODUCTOS");
@@ -1159,6 +1166,8 @@ public class MainActivity extends Activity {
         volver.setAllCaps(false);
         volver.setOnClickListener(v -> mostrarInicio());
         lista.addView(volver);
+    
+        aplicarTema(scroll);
     }
 
     void formulario(Cursor producto) {
@@ -1248,6 +1257,7 @@ public class MainActivity extends Activity {
             }
         }));
         dialog.show();
+        aplicarTema(dialog.getWindow().getDecorView());
     }
 
     EditText campo(String pista) {
