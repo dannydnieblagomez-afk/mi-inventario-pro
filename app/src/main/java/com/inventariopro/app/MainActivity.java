@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
         agregarBoton("Historial de ventas", this::mostrarHistorialVentas);
         agregarBoton("Garantías", this::mostrarGarantias);
         agregarBoton("Inversión y rentabilidad", this::mostrarRentabilidad);
-        agregarBoton("Exportar y respaldar datos", () -> aviso());
+        agregarBoton("Exportar y respaldar datos", this::mostrarExportarRespaldar);
     }
 
     void agregarBoton(String texto, Runnable accion) {
@@ -590,6 +590,172 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
         p.setMargins(0,8,0,8);
         lista.addView(item,p);
+    }
+
+
+    static final int SOLICITUD_EXPORTAR_CSV = 701;
+    static final int SOLICITUD_RESPALDO_COMPLETO = 702;
+    String csvPendiente = "";
+
+    void mostrarExportarRespaldar() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout lista = new LinearLayout(this);
+        lista.setOrientation(1);
+        lista.setPadding(20,20,20,20);
+        lista.setBackgroundColor(Color.rgb(245,247,250));
+        scroll.addView(lista);
+        setContentView(scroll);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("EXPORTAR Y RESPALDAR DATOS");
+        titulo.setTextSize(23);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setGravity(Gravity.CENTER);
+        titulo.setPadding(0,0,0,18);
+        lista.addView(titulo);
+
+        TextView explicacion = new TextView(this);
+        explicacion.setText("Guarda una copia de tu información para conservarla o abrirla en otros programas.");
+        explicacion.setTextSize(15);
+        explicacion.setPadding(0,0,0,12);
+        lista.addView(explicacion);
+
+        Button csv = new Button(this);
+        csv.setText("Exportar información a Excel (CSV)");
+        csv.setAllCaps(false);
+        csv.setOnClickListener(v -> prepararExportacionCSV());
+        lista.addView(csv);
+
+        Button respaldo = new Button(this);
+        respaldo.setText("Crear respaldo completo de la aplicación");
+        respaldo.setAllCaps(false);
+        respaldo.setOnClickListener(v -> prepararRespaldoCompleto());
+        lista.addView(respaldo);
+
+        TextView nota = new TextView(this);
+        nota.setText("El archivo CSV permite consultar productos, compras y ventas en Excel. El respaldo completo conserva la base de datos y puede utilizarse para recuperar la información de la aplicación.");
+        nota.setTextSize(13);
+        nota.setTextColor(Color.DKGRAY);
+        nota.setPadding(8,16,8,16);
+        lista.addView(nota);
+
+        Button volver = new Button(this);
+        volver.setText("Volver al inicio");
+        volver.setAllCaps(false);
+        volver.setOnClickListener(v -> mostrarInicio());
+        lista.addView(volver);
+    }
+
+    void prepararExportacionCSV() {
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        SQLiteDatabase base = db.getReadableDatabase();
+
+        csv.append("PRODUCTOS\n");
+        csv.append("ID,Nombre,Existencias,Costo USD,Costo CUP,Venta USD,Venta CUP\n");
+        Cursor c = base.rawQuery("SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos ORDER BY nombre",null);
+        while (c.moveToNext()) {
+            csv.append(c.getInt(0)).append(",")
+                .append(csvCampo(c.getString(1))).append(",")
+                .append(c.getInt(2)).append(",")
+                .append(c.getDouble(3)).append(",")
+                .append(c.getDouble(4)).append(",")
+                .append(c.getDouble(5)).append(",")
+                .append(c.getDouble(6)).append("\n");
+        }
+        c.close();
+
+        csv.append("\nCOMPRAS\n");
+        csv.append("ID,Producto,Cantidad,Moneda,Costo unitario,Total,Fecha\n");
+        c = base.rawQuery("SELECT id,producto,cantidad,moneda,costo_unitario,total,fecha FROM compras ORDER BY id",null);
+        while (c.moveToNext()) {
+            csv.append(c.getInt(0)).append(",")
+                .append(csvCampo(c.getString(1))).append(",")
+                .append(c.getInt(2)).append(",")
+                .append(csvCampo(c.getString(3))).append(",")
+                .append(c.getDouble(4)).append(",")
+                .append(c.getDouble(5)).append(",")
+                .append(csvCampo(c.getString(6))).append("\n");
+        }
+        c.close();
+
+        csv.append("\nVENTAS\n");
+        csv.append("ID,Producto,Cantidad,Moneda,Precio unitario,Costo unitario,Ganancia,Días de garantía,Fecha,Vencimiento\n");
+        c = base.rawQuery("SELECT id,producto,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id",null);
+        while (c.moveToNext()) {
+            csv.append(c.getInt(0)).append(",")
+                .append(csvCampo(c.getString(1))).append(",")
+                .append(c.getInt(2)).append(",")
+                .append(csvCampo(c.getString(3))).append(",")
+                .append(c.getDouble(4)).append(",")
+                .append(c.getDouble(5)).append(",")
+                .append(c.getDouble(6)).append(",")
+                .append(c.getInt(7)).append(",")
+                .append(csvCampo(c.getString(8))).append(",")
+                .append(csvCampo(c.getString(9))).append("\n");
+        }
+        c.close();
+
+        csvPendiente = csv.toString();
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("text/csv");
+        intent.putExtra(android.content.Intent.EXTRA_TITLE,"Mi_Inventario_Pro.csv");
+        startActivityForResult(intent,SOLICITUD_EXPORTAR_CSV);
+    }
+
+    String csvCampo(String valor) {
+        if (valor == null) return "";
+        return "\"" + valor.replace("\"","\\"") + "\"";
+    }
+
+    void prepararRespaldoCompleto() {
+        new AlertDialog.Builder(this)
+            .setTitle("Crear respaldo completo")
+            .setMessage("Se guardará una copia de la base de datos con tus productos, compras y ventas. Elige dónde guardar el archivo.")
+            .setPositiveButton("Continuar",(d,w) -> {
+                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                intent.setType("application/octet-stream");
+                intent.putExtra(android.content.Intent.EXTRA_TITLE,"Mi_Inventario_Pro_respaldo.db");
+                startActivityForResult(intent,SOLICITUD_RESPALDO_COMPLETO);
+            })
+            .setNegativeButton("Cancelar",null)
+            .show();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        java.io.InputStream entrada = null;
+        java.io.OutputStream salida = null;
+        try {
+            salida = getContentResolver().openOutputStream(data.getData());
+            if (salida == null) throw new java.io.IOException("No se pudo abrir el archivo");
+            if (requestCode == SOLICITUD_EXPORTAR_CSV) {
+                salida.write(csvPendiente.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } else if (requestCode == SOLICITUD_RESPALDO_COMPLETO) {
+                SQLiteDatabase base = db.getWritableDatabase();
+                Cursor checkpoint = base.rawQuery("PRAGMA wal_checkpoint(FULL)",null);
+                if (checkpoint.moveToFirst()) { /* Confirma el cierre del registro WAL. */ }
+                checkpoint.close();
+                java.io.File archivo = getDatabasePath("inventario.db");
+                entrada = new java.io.FileInputStream(archivo);
+                byte[] buffer = new byte[8192];
+                int leidos;
+                while ((leidos = entrada.read(buffer)) != -1) salida.write(buffer,0,leidos);
+            } else {
+                return;
+            }
+            salida.flush();
+            Toast.makeText(this,"Archivo guardado correctamente",Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this,"No se pudo guardar el archivo: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        } finally {
+            try { if (entrada != null) entrada.close(); } catch (Exception ignored) {}
+            try { if (salida != null) salida.close(); } catch (Exception ignored) {}
+        }
     }
 
     void aviso() {
