@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
 
         agregarBoton("PRODUCTOS", this::mostrarProductos);
         agregarBoton("Registrar compra", this::mostrarCompras);
+        agregarBoton("Historial de compras", this::mostrarHistorialCompras);
 
         agregarBoton("Registrar venta", this::mostrarVentas);
         agregarBoton("Historial de ventas", this::mostrarHistorialVentas);
@@ -343,6 +344,69 @@ public class MainActivity extends Activity {
                 Toast.LENGTH_LONG).show();
         }));
         dialog.show();
+    }
+
+
+    void mostrarHistorialCompras() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout lista = new LinearLayout(this);
+        lista.setOrientation(1);
+        lista.setPadding(20,20,20,20);
+        lista.setBackgroundColor(Color.rgb(245,247,250));
+        scroll.addView(lista);
+        setContentView(scroll);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("HISTORIAL DE COMPRAS");
+        titulo.setTextSize(23);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setGravity(Gravity.CENTER);
+        titulo.setPadding(0,0,0,18);
+        lista.addView(titulo);
+
+        Cursor c = db.getReadableDatabase().rawQuery(
+            "SELECT producto,cantidad,moneda,costo_unitario,total,fecha FROM compras ORDER BY id DESC",
+            null);
+
+        if (!c.moveToFirst()) {
+            TextView vacio = new TextView(this);
+            vacio.setText("Todavía no hay compras registradas.");
+            vacio.setTextSize(16);
+            vacio.setPadding(0,20,0,20);
+            lista.addView(vacio);
+        } else {
+            do {
+                String producto = c.getString(0);
+                int cantidad = c.getInt(1);
+                String moneda = c.getString(2);
+                double costo = c.getDouble(3);
+                double total = c.getDouble(4);
+                String fecha = c.getString(5);
+
+                TextView item = new TextView(this);
+                item.setText(producto
+                    + "\\nCantidad comprada: " + cantidad
+                    + "\\nCosto por unidad: " + String.format(java.util.Locale.getDefault(),"%.2f",costo) + " " + moneda
+                    + "\\nTotal de compra: " + String.format(java.util.Locale.getDefault(),"%.2f",total) + " " + moneda
+                    + "\\nFecha: " + fecha);
+                item.setTextSize(15);
+                item.setTextColor(Color.rgb(35,45,60));
+                item.setPadding(16,16,16,16);
+                item.setBackgroundColor(Color.WHITE);
+
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
+                p.setMargins(0,8,0,8);
+                lista.addView(item,p);
+            } while (c.moveToNext());
+        }
+        c.close();
+
+        Button volver = new Button(this);
+        volver.setText("Volver al inicio");
+        volver.setAllCaps(false);
+        volver.setOnClickListener(v -> mostrarInicio());
+        lista.addView(volver);
     }
 
 
