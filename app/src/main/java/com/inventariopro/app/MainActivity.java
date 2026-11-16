@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
 
         agregarBoton("Registrar venta", this::mostrarVentas);
         agregarBoton("Historial de ventas", this::mostrarHistorialVentas);
-        agregarBoton("Garantías", () -> aviso());
+        agregarBoton("Garantías", this::mostrarGarantias);
         agregarBoton("Inversión y rentabilidad", () -> aviso());
         agregarBoton("Exportar y respaldar datos", () -> aviso());
     }
@@ -407,6 +407,104 @@ public class MainActivity extends Activity {
             } while (c.moveToNext());
         }
         c.close();
+
+        Button volver = new Button(this);
+        volver.setText("Volver al inicio");
+        volver.setAllCaps(false);
+        volver.setOnClickListener(v -> mostrarInicio());
+        lista.addView(volver);
+    }
+
+
+    void mostrarGarantias() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout lista = new LinearLayout(this);
+        lista.setOrientation(1);
+        lista.setPadding(20,20,20,20);
+        lista.setBackgroundColor(Color.rgb(245,247,250));
+        scroll.addView(lista);
+        setContentView(scroll);
+
+        TextView titulo = new TextView(this);
+        titulo.setText("CONTROL DE GARANTÍAS");
+        titulo.setTextSize(23);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setGravity(Gravity.CENTER);
+        titulo.setPadding(0,0,0,18);
+        lista.addView(titulo);
+
+        Cursor c = db.getReadableDatabase().rawQuery(
+            "SELECT producto,cantidad,moneda,fecha,fecha_vencimiento,garantia_dias FROM ventas ORDER BY fecha_vencimiento ASC",
+            null);
+
+        int vencidas = 0;
+        int porVencer = 0;
+        int vigentes = 0;
+        java.util.ArrayList<String> detalles = new java.util.ArrayList<>();
+
+        java.text.SimpleDateFormat formato = new java.text.SimpleDateFormat(
+            "yyyy-MM-dd HH:mm",java.util.Locale.getDefault());
+        long ahora = System.currentTimeMillis();
+
+        while (c.moveToNext()) {
+            String producto = c.getString(0);
+            int cantidad = c.getInt(1);
+            String moneda = c.getString(2);
+            String fecha = c.getString(3);
+            String vencimiento = c.getString(4);
+            int dias = c.getInt(5);
+
+            try {
+                java.util.Date fechaVencimiento = formato.parse(vencimiento);
+                long diferencia = fechaVencimiento.getTime() - ahora;
+                String estado;
+                if (diferencia < 0) {
+                    estado = "GARANTÍA VENCIDA";
+                    vencidas++;
+                } else if (diferencia <= 24L * 60L * 60L * 1000L) {
+                    estado = "ATENCIÓN: vence en menos de 24 horas";
+                    porVencer++;
+                } else {
+                    estado = "Garantía vigente";
+                    vigentes++;
+                }
+
+                TextView item = new TextView(this);
+                item.setText(producto
+                    + "\nCantidad vendida: " + cantidad
+                    + "\nFecha de venta: " + fecha
+                    + "\nDuración: " + dias + " días"
+                    + "\nVencimiento: " + vencimiento
+                    + "\nEstado: " + estado);
+                item.setTextSize(15);
+                item.setTextColor(Color.rgb(35,45,60));
+                item.setPadding(16,16,16,16);
+                item.setBackgroundColor(Color.WHITE);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
+                p.setMargins(0,8,0,8);
+                lista.addView(item,p);
+            } catch (Exception e) {
+                // Se omite únicamente el registro cuya fecha no pueda interpretarse.
+            }
+        }
+        c.close();
+
+        if (vigentes + porVencer + vencidas == 0) {
+            TextView vacio = new TextView(this);
+            vacio.setText("Todavía no hay ventas registradas con garantía.");
+            vacio.setTextSize(16);
+            vacio.setPadding(0,20,0,20);
+            lista.addView(vacio);
+        } else {
+            new AlertDialog.Builder(this)
+                .setTitle("Resumen de garantías")
+                .setMessage("Vigentes: " + vigentes
+                    + "\nPróximas a vencer (24 horas): " + porVencer
+                    + "\nVencidas: " + vencidas)
+                .setPositiveButton("Aceptar",null)
+                .show();
+        }
 
         Button volver = new Button(this);
         volver.setText("Volver al inicio");
