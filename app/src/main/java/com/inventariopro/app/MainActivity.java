@@ -22,6 +22,10 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         db = new DBHelper(this);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 901);
+        }
+        WarrantyNotifications.scheduleAll(this);
         mostrarInicio();
     }
 
@@ -322,7 +326,8 @@ public class MainActivity extends Activity {
                 venta.put("garantia_dias",dias);
                 venta.put("fecha",fecha);
                 venta.put("fecha_vencimiento",vencimiento);
-                escritura.insertOrThrow("ventas",null,venta);
+                long ventaId = escritura.insertOrThrow("ventas",null,venta);
+                WarrantyNotifications.scheduleForSale(this, ventaId, nombres.get(pos), vencimiento);
 
                 ContentValues cambio = new ContentValues();
                 cambio.put("stock",stocks.get(pos)-unidades);
@@ -946,6 +951,7 @@ public class MainActivity extends Activity {
             copiarArchivo(temporal,destino);
 
             db.getWritableDatabase();
+            WarrantyNotifications.scheduleAll(this);
             Toast.makeText(this,"Copia de seguridad restaurada correctamente.",Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             try {
@@ -956,6 +962,7 @@ public class MainActivity extends Activity {
                     new java.io.File(destino.getAbsolutePath()+"-shm").delete();
                 }
                 db.getWritableDatabase();
+                WarrantyNotifications.scheduleAll(this);
             } catch (Exception restauracion) {
                 Toast.makeText(this,"Error al restaurar. No abras ni modifiques la aplicación y solicita ayuda.",Toast.LENGTH_LONG).show();
                 temporal.delete();
