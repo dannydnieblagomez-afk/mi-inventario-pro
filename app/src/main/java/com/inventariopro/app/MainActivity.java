@@ -595,6 +595,7 @@ public class MainActivity extends Activity {
 
     static final int SOLICITUD_EXPORTAR_CSV = 701;
     static final int SOLICITUD_RESPALDO_COMPLETO = 702;
+    static final int SOLICITUD_IMPORTAR_RESPALDO = 703;
     String csvPendiente = "";
 
     void mostrarExportarRespaldar() {
@@ -633,8 +634,14 @@ public class MainActivity extends Activity {
         respaldo.setOnClickListener(v -> prepararRespaldoCompleto());
         lista.addView(respaldo);
 
+        Button importar = new Button(this);
+        importar.setText("Importar copia de seguridad");
+        importar.setAllCaps(false);
+        importar.setOnClickListener(v -> seleccionarRespaldo());
+        lista.addView(importar);
+
         TextView nota = new TextView(this);
-        nota.setText("El archivo CSV permite consultar productos, compras y ventas en Excel. El respaldo completo conserva la base de datos y puede utilizarse para recuperar la información de la aplicación.");
+        nota.setText("El archivo CSV permite consultar productos, compras y ventas en Excel. El respaldo completo conserva la base de datos. Puedes importar un archivo de respaldo creado previamente para recuperar tu información; al hacerlo, se reemplazarán los datos actuales.");
         nota.setTextSize(13);
         nota.setTextColor(Color.DKGRAY);
         nota.setPadding(8,16,8,16);
@@ -724,10 +731,28 @@ public class MainActivity extends Activity {
             .show();
     }
 
+    void seleccionarRespaldo() {
+        new AlertDialog.Builder(this)
+            .setTitle("Importar copia de seguridad")
+            .setMessage("Selecciona el archivo .db de una copia de seguridad creada con Mi Inventario Pro. La importación reemplazará la información actual.")
+            .setPositiveButton("Seleccionar archivo",(d,w) -> {
+                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                startActivityForResult(intent,SOLICITUD_IMPORTAR_RESPALDO);
+            })
+            .setNegativeButton("Cancelar",null)
+            .show();
+    }
+
     @Override
     protected void onActivityResult(int requestCode,int resultCode,android.content.Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode == SOLICITUD_IMPORTAR_RESPALDO) {
+            prepararImportacionRespaldo(data.getData());
+            return;
+        }
         java.io.InputStream entrada = null;
         java.io.OutputStream salida = null;
         try {
@@ -755,6 +780,128 @@ public class MainActivity extends Activity {
         } finally {
             try { if (entrada != null) entrada.close(); } catch (Exception ignored) {}
             try { if (salida != null) salida.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    void prepararImportacionRespaldo(android.net.Uri uri) {
+        new AlertDialog.Builder(this)
+            .setTitle("Confirmar restauración")
+            .setMessage("ATENCIÓN: los productos, compras y ventas actuales serán reemplazados por los datos de la copia seleccionada. Se conservará una copia temporal de seguridad durante el proceso. ¿Deseas continuar?")
+            .setPositiveButton("Restaurar",(d,w) -> importarRespaldo(uri))
+            .setNegativeButton("Cancelar",null)
+            .show();
+    }
+
+    void copiarArchivo(java.io.File origen,java.io.File destino) throws java.io.IOException {
+        java.io.FileInputStream in = new java.io.FileInputStream(origen);
+        java.io.FileOutputStream out = new java.io.FileOutputStream(destino);
+        try {
+            byte[] buffer = new byte[8192];
+            int leidos;
+            while ((leidos = in.read(buffer)) != -1) out.write(buffer,0,leidos);
+            out.flush();
+        } finally {
+            try { in.close(); } catch (Exception ignored) {}
+            try { out.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    boolean tieneColumna(SQLiteDatabase base,String tabla,String columna) {
+        Cursor c = base.rawQuery("PRAGMA table_info(" + tabla + ")",null);
+        boolean encontrada = false;
+        while (c.moveToNext()) {
+            if (columna.equals(c.getString(1))) {
+                encontrada = true;
+                break;
+            }
+        }
+        c.close();
+        return encontrada;
+    }
+
+    void validarRespaldo(java.io.File archivo) throws Exception {
+        SQLiteDatabase prueba = SQLiteDatabase.openDatabase(
+            archivo.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
+        try {
+            Cursor version = prueba.rawQuery("PRAGMA user_version",null);
+            int v = version.moveToFirst() ? version.getInt(0) : 0;
+            version.close();
+            if (v != 3) throw new Exception("La copia no corresponde a la versión actual de Mi Inventario Pro.");
+            String[][] requeridas = {
+                {"productos","id","nombre","stock","costo_usd","costo_cup","venta_usd","venta_cup"},
+                {"compras","id","producto_id","producto","cantidad","moneda","costo_unitario","total","fecha"},
+                {"ventas","id","producto_id","producto","cantidad","moneda","precio_unitario","costo_unitario","ganancia","garantia_dias","fecha","fecha_vencimiento"}
+            };
+            for (String[] tabla : requeridas) {
+                Cursor existe = prueba.rawQuery(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                    new String[]{tabla[0]});
+                boolean esta = existe.moveToFirst();
+                existe.close();
+                if (!esta) throw new Exception("El archivo no contiene la tabla " + tabla[0] + ".");
+                for (int i=1;i<tabla.length;i++) {
+                    if (!tieneColumna(prueba,tabla[0],tabla[i]))
+                        throw new Exception("La copia de seguridad está incompleta o no es compatible.");
+                }
+            }
+        } finally {
+            prueba.close();
+        }
+    }
+
+    void importarRespaldo(android.net.Uri uri) {
+        java.io.File temporal = new java.io.File(getCacheDir(),"respaldo_importar.db");
+        java.io.File seguridad = new java.io.File(getCacheDir(),"inventario_antes_importar.db");
+        java.io.File destino = getDatabasePath("inventario.db");
+        boolean copiaSeguridadCreada = false;
+        try {
+            java.io.InputStream entrada = getContentResolver().openInputStream(uri);
+            if (entrada == null) throw new java.io.IOException("No se pudo leer el archivo seleccionado.");
+            java.io.FileOutputStream salida = new java.io.FileOutputStream(temporal);
+            try {
+                byte[] buffer = new byte[8192];
+                int leidos;
+                while ((leidos = entrada.read(buffer)) != -1) salida.write(buffer,0,leidos);
+                salida.flush();
+            } finally {
+                try { entrada.close(); } catch (Exception ignored) {}
+                try { salida.close(); } catch (Exception ignored) {}
+            }
+
+            validarRespaldo(temporal);
+
+            SQLiteDatabase actual = db.getWritableDatabase();
+            Cursor checkpoint = actual.rawQuery("PRAGMA wal_checkpoint(FULL)",null);
+            checkpoint.close();
+            db.close();
+
+            copiarArchivo(destino,seguridad);
+            copiaSeguridadCreada = true;
+            new java.io.File(destino.getAbsolutePath()+"-wal").delete();
+            new java.io.File(destino.getAbsolutePath()+"-shm").delete();
+            copiarArchivo(temporal,destino);
+
+            db.getWritableDatabase();
+            Toast.makeText(this,"Copia de seguridad restaurada correctamente.",Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            try {
+                db.close();
+                if (copiaSeguridadCreada && seguridad.exists()) {
+                    copiarArchivo(seguridad,destino);
+                    new java.io.File(destino.getAbsolutePath()+"-wal").delete();
+                    new java.io.File(destino.getAbsolutePath()+"-shm").delete();
+                }
+                db.getWritableDatabase();
+            } catch (Exception restauracion) {
+                Toast.makeText(this,"Error al restaurar. No abras ni modifiques la aplicación y solicita ayuda.",Toast.LENGTH_LONG).show();
+                temporal.delete();
+                seguridad.delete();
+                return;
+            }
+            Toast.makeText(this,"No se pudo importar la copia: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        } finally {
+            temporal.delete();
+            seguridad.delete();
         }
     }
 
