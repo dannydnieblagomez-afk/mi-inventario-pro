@@ -706,7 +706,7 @@ public class MainActivity extends Activity {
 
     String csvCampo(String valor) {
         if (valor == null) return "";
-        return "\"" + valor.replace("\"","\\"") + "\"";
+        return "\"" + valor.replace("\"","\"\"") + "\"";
     }
 
     void prepararRespaldoCompleto() {
