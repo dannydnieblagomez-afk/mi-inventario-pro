@@ -1212,7 +1212,7 @@ public class MainActivity extends Activity {
             .setPositiveButton("Eliminar",(d,w) -> {
                 db.getWritableDatabase().delete("productos","id=?",
                     new String[]{String.valueOf(id)});
-                mostrarProductos();
+                mostrarInventario();
             })
             .setNegativeButton("Cancelar",null)
             .show();
@@ -1240,7 +1240,9 @@ public class MainActivity extends Activity {
     "moneda TEXT NOT NULL," +
     "costo_unitario REAL NOT NULL," +
     "total REAL NOT NULL," +
-    "fecha TEXT NOT NULL)");
+    "fecha TEXT NOT NULL," +
+    "compra_usd REAL DEFAULT 0," + "compra_cup REAL DEFAULT 0," +
+    "venta_usd REAL DEFAULT 0," + "venta_cup REAL DEFAULT 0)");
        db.execSQL("CREATE TABLE ventas (" +
            "id INTEGER PRIMARY KEY AUTOINCREMENT," +
            "producto_id INTEGER NOT NULL," +
@@ -1287,6 +1289,10 @@ public class MainActivity extends Activity {
                 db.execSQL("ALTER TABLE ventas ADD COLUMN cliente TEXT DEFAULT ''");
             }
             if (oldVersion < 5) {
+                db.execSQL("ALTER TABLE compras ADD COLUMN compra_usd REAL DEFAULT 0");
+                db.execSQL("ALTER TABLE compras ADD COLUMN compra_cup REAL DEFAULT 0");
+                db.execSQL("ALTER TABLE compras ADD COLUMN venta_usd REAL DEFAULT 0");
+                db.execSQL("ALTER TABLE compras ADD COLUMN venta_cup REAL DEFAULT 0");
                 db.execSQL("CREATE TABLE notas (id INTEGER PRIMARY KEY AUTOINCREMENT,titulo TEXT NOT NULL,contenido TEXT NOT NULL,fecha TEXT NOT NULL)");
             }
         }
