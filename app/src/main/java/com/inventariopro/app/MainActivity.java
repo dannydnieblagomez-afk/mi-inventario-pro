@@ -30,6 +30,12 @@ public class MainActivity extends Activity {
         mostrarInicio();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (db != null) WarrantyNotifications.scheduleAll(this);
+    }
+
     void mostrarInicio() {
         ScrollView scroll = new ScrollView(this);
         principal = new LinearLayout(this);
