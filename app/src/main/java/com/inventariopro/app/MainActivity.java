@@ -17,6 +17,7 @@ public class MainActivity extends Activity {
 
     LinearLayout principal;
     DBHelper db;
+    boolean enInicio = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,25 +33,35 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onBackPressed() {
+        if (!enInicio) {
+            mostrarInicio();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (db != null) WarrantyNotifications.scheduleAll(this);
     }
 
     void mostrarInicio() {
+        enInicio = true;
         ScrollView scroll = new ScrollView(this);
         principal = new LinearLayout(this);
         principal.setOrientation(1);
-        principal.setPadding(24, 30, 24, 30);
-        principal.setBackgroundColor(Color.rgb(245,247,250));
+        principal.setPadding(22, 28, 22, 28);
+        principal.setBackgroundColor(Color.rgb(242,246,250));
         scroll.addView(principal);
         setContentView(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("MI INVENTARIO PRO");
-        titulo.setTextSize(25);
+        titulo.setTextSize(27);
         titulo.setTypeface(null, Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setTextColor(Color.rgb(25,55,85));
         titulo.setGravity(Gravity.CENTER);
         principal.addView(titulo);
 
@@ -58,7 +69,7 @@ public class MainActivity extends Activity {
         subtitulo.setText("Control de inventario, ventas y ganancias");
         subtitulo.setTextSize(14);
         subtitulo.setGravity(Gravity.CENTER);
-        subtitulo.setTextColor(Color.DKGRAY);
+        subtitulo.setTextColor(Color.rgb(95,110,125));
         subtitulo.setPadding(0,8,0,25);
         principal.addView(subtitulo);
 
@@ -77,12 +88,25 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(texto);
         b.setTextSize(16);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setTextColor(Color.WHITE);
         b.setAllCaps(false);
+        b.setPadding(20,16,20,16);
+        b.setMinHeight(58);
+        b.setBackground(fondoRedondeado(Color.rgb(35,91,145)));
+        b.setElevation(3);
         b.setOnClickListener(v -> accion.run());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-            -1, -2);
-        p.setMargins(0,8,0,8);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0,7,0,7);
         principal.addView(b,p);
+    }
+
+    android.graphics.drawable.GradientDrawable fondoRedondeado(int color) {
+        android.graphics.drawable.GradientDrawable fondo =
+            new android.graphics.drawable.GradientDrawable();
+        fondo.setColor(color);
+        fondo.setCornerRadius(22);
+        return fondo;
     }
 
     void mostrarCompras() {
@@ -373,6 +397,7 @@ public class MainActivity extends Activity {
 
 
     void mostrarHistorialCompras() {
+        enInicio = false;
         ScrollView scroll = new ScrollView(this);
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
@@ -436,6 +461,7 @@ public class MainActivity extends Activity {
 
 
     void mostrarHistorialVentas() {
+        enInicio = false;
         ScrollView scroll = new ScrollView(this);
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
@@ -508,6 +534,7 @@ public class MainActivity extends Activity {
 
 
     void mostrarGarantias() {
+        enInicio = false;
         ScrollView scroll = new ScrollView(this);
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
@@ -608,6 +635,7 @@ public class MainActivity extends Activity {
 
 
     void mostrarRentabilidad() {
+        enInicio = false;
         ScrollView scroll = new ScrollView(this);
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
@@ -692,6 +720,7 @@ public class MainActivity extends Activity {
     String csvPendiente = "";
 
     void mostrarExportarRespaldar() {
+        enInicio = false;
         ScrollView scroll = new ScrollView(this);
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
@@ -1009,6 +1038,7 @@ public class MainActivity extends Activity {
     }
 
     void mostrarProductos() {
+        enInicio = false;
         ScrollView scroll = new ScrollView(this);
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
