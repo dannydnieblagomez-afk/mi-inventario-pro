@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         principal.setBackgroundColor(Color.rgb(242,246,250));
         scroll.addView(principal);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("MI INVENTARIO PRO");
@@ -107,6 +108,53 @@ public class MainActivity extends Activity {
         fondo.setColor(color);
         fondo.setCornerRadius(22);
         return fondo;
+    }
+
+    // Tema visual uniforme para todas las pantallas de la aplicación.
+    void aplicarTema(View vista) {
+        if (vista instanceof ScrollView) {
+            vista.setBackgroundColor(Color.rgb(244,247,251));
+        }
+        if (vista instanceof LinearLayout) {
+            vista.setBackgroundColor(Color.rgb(244,247,251));
+        }
+        if (vista instanceof Button) {
+            Button boton = (Button) vista;
+            boton.setAllCaps(false);
+            boton.setTextColor(Color.WHITE);
+            boton.setTextSize(15);
+            boton.setTypeface(null, Typeface.BOLD);
+            boton.setPadding(18,13,18,13);
+            boton.setMinHeight(54);
+            boton.setBackground(fondoRedondeado(Color.rgb(35,91,145)));
+            boton.setElevation(3);
+        } else if (vista instanceof EditText) {
+            EditText entrada = (EditText) vista;
+            entrada.setTextColor(Color.rgb(35,48,65));
+            entrada.setHintTextColor(Color.rgb(125,139,153));
+            entrada.setTextSize(16);
+            entrada.setPadding(14,12,14,12);
+            entrada.setBackground(fondoRedondeado(Color.rgb(235,241,248)));
+        } else if (vista instanceof TextView) {
+            TextView texto = (TextView) vista;
+            texto.setTextColor(Color.rgb(43,57,73));
+            texto.setTextSize(15);
+            if (texto.getText() != null && texto.getText().toString().contains("\\n")) {
+                texto.setPadding(17,16,17,16);
+                texto.setBackground(fondoRedondeado(Color.WHITE));
+                texto.setElevation(2);
+            }
+        } else if (vista instanceof Spinner) {
+            vista.setBackgroundColor(Color.rgb(235,241,248));
+            vista.setPadding(8,6,8,6);
+        }
+
+        if (vista instanceof android.view.ViewGroup) {
+            android.view.ViewGroup grupo = (android.view.ViewGroup) vista;
+            for (int i=0;i<grupo.getChildCount();i++) {
+                aplicarTema(grupo.getChildAt(i));
+            }
+        }
     }
 
     void mostrarCompras() {
@@ -405,6 +453,7 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("HISTORIAL DE COMPRAS");
@@ -469,6 +518,7 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("HISTORIAL DE VENTAS");
@@ -542,6 +592,7 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("CONTROL DE GARANTÍAS");
@@ -643,6 +694,7 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("INVERSIÓN Y RENTABILIDAD");
@@ -728,6 +780,7 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("EXPORTAR Y RESPALDAR DATOS");
@@ -1046,6 +1099,7 @@ public class MainActivity extends Activity {
         lista.setBackgroundColor(Color.rgb(245,247,250));
         scroll.addView(lista);
         setContentView(scroll);
+        aplicarTema(scroll);
 
         TextView titulo = new TextView(this);
         titulo.setText("MIS PRODUCTOS");
