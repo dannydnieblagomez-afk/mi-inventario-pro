@@ -197,6 +197,7 @@ public class MainActivity extends Activity {
             })
         );
         dialog.show();
+    }
     void mostrarVentas() {
         SQLiteDatabase base = db.getReadableDatabase();
         Cursor c = base.rawQuery(
