@@ -919,7 +919,7 @@ public class MainActivity extends Activity {
 
         csv.append("PRODUCTOS\n");
         csv.append("ID,Nombre,Existencias,Costo USD,Costo CUP,Venta USD,Venta CUP\n");
-        Cursor c = base.rawQuery("SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos ORDER BY nombre",null);
+        Cursor c = base.rawQuery("SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos WHERE activo=1 ORDER BY nombre",null);
         while (c.moveToNext()) {
             csv.append(c.getInt(0)).append(",")
                 .append(csvCampo(c.getString(1))).append(",")
