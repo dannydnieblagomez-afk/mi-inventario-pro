@@ -211,9 +211,15 @@ public class MainActivity extends Activity {
                 q=Integer.parseInt(cantidad.getText().toString().trim());
                 cu=numero(compraUsd); cc=numero(compraCup);
                 vu=numero(ventaUsd); vc=numero(ventaCup);
-                if(q<=0||cu<=0||cc<=0||vu<=0||vc<=0)throw new Exception();
+                boolean usdCompleto=cu>0&&vu>0;
+                boolean cupCompleto=cc>0&&vc>0;
+                boolean usdVacio=cu==0&&vu==0;
+                boolean cupVacio=cc==0&&vc==0;
+                if(q<=0 || (!usdCompleto && !cupCompleto)
+                    || (!usdCompleto && !usdVacio)
+                    || (!cupCompleto && !cupVacio)) throw new Exception();
             } catch(Exception e) {
-                Toast.makeText(this,"Introduce una cantidad y los cuatro precios mayores que cero.",Toast.LENGTH_LONG).show();
+                Toast.makeText(this,"Introduce una cantidad válida y completa los precios de compra y venta de al menos una moneda. La otra puede quedar en blanco.",Toast.LENGTH_LONG).show();
                 return;
             }
 
@@ -235,8 +241,10 @@ public class MainActivity extends Activity {
                 String fecha=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.getDefault()).format(new java.util.Date());
                 ContentValues reg=new ContentValues();
                 reg.put("producto_id",id); reg.put("producto",desc); reg.put("cantidad",q);
-                reg.put("moneda","USD/CUP"); reg.put("costo_unitario",cu);
-                reg.put("total",q*cu); reg.put("fecha",fecha);
+                String monedaCompra=cu>0 ? "USD" : "CUP";
+                double costoRegistro=cu>0 ? cu : cc;
+                reg.put("moneda",monedaCompra); reg.put("costo_unitario",costoRegistro);
+                reg.put("total",q*costoRegistro); reg.put("fecha",fecha);
                 reg.put("compra_usd",cu); reg.put("compra_cup",cc);
                 reg.put("venta_usd",vu); reg.put("venta_cup",vc);
                 base.insertOrThrow("compras",null,reg);
@@ -507,6 +515,7 @@ public class MainActivity extends Activity {
         titulo.setText("HISTORIAL DE VENTAS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.rgb(240,245,252));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
@@ -516,6 +525,7 @@ public class MainActivity extends Activity {
         if(!c.moveToFirst()){
             TextView vacio=new TextView(this);
             vacio.setText("Todavía no hay ventas registradas.");
+            vacio.setTextColor(Color.rgb(225,235,246));
             vacio.setPadding(12,20,12,20);
             lista.addView(vacio);
         } else {
@@ -526,24 +536,38 @@ public class MainActivity extends Activity {
                 double precio=c.getDouble(4),costo=c.getDouble(5),ganancia=c.getDouble(6);
                 int garantia=c.getInt(7);
                 String fecha=c.getString(8),vencimiento=c.getString(9);
-                TextView item=new TextView(this);
-                item.setText(producto
-                    +"\\nCliente: "+(cliente==null||cliente.isEmpty()?"No especificado":cliente)
-                    +"\\nCantidad: "+cantidad
-                    +"\\nPrecio unitario: "+String.format(java.util.Locale.getDefault(),"%.2f",precio)+" "+moneda
-                    +"\\nTotal de venta: "+String.format(java.util.Locale.getDefault(),"%.2f",precio*cantidad)+" "+moneda
-                    +"\\nCosto unitario: "+String.format(java.util.Locale.getDefault(),"%.2f",costo)+" "+moneda
-                    +"\\nGanancia: "+String.format(java.util.Locale.getDefault(),"%.2f",ganancia)+" "+moneda
-                    +"\\nGarantía: "+garantia+" días"
-                    +"\\nFecha: "+fecha
-                    +"\\nVence la garantía: "+vencimiento);
-                item.setTextSize(15);
-                item.setTextColor(Color.rgb(240,245,252));
-                item.setPadding(18,17,18,17);
-                item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+
+                LinearLayout tarjeta=new LinearLayout(this);
+                tarjeta.setOrientation(1);
+                tarjeta.setPadding(17,15,17,15);
+                tarjeta.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+                android.graphics.drawable.GradientDrawable borde=
+                    fondoRedondeado(Color.rgb(35,50,68));
+                borde.setStroke((int)(1.5f*getResources().getDisplayMetrics().density),
+                    Color.rgb(91,145,195));
+                tarjeta.setBackground(borde);
+
+                TextView encabezado=new TextView(this);
+                encabezado.setText(producto);
+                encabezado.setTextSize(17);
+                encabezado.setTypeface(null,Typeface.BOLD);
+                encabezado.setTextColor(Color.rgb(255,255,255));
+                encabezado.setPadding(0,0,0,9);
+                tarjeta.addView(encabezado);
+
+                agregarLineaVenta(tarjeta,"Cliente: "+(cliente==null||cliente.isEmpty()?"No especificado":cliente));
+                agregarLineaVenta(tarjeta,"Cantidad: "+cantidad);
+                agregarLineaVenta(tarjeta,"Precio unitario de venta: "+String.format(java.util.Locale.getDefault(),"%.2f",precio)+" "+moneda);
+                agregarLineaVenta(tarjeta,"Total de venta: "+String.format(java.util.Locale.getDefault(),"%.2f",precio*cantidad)+" "+moneda);
+                agregarLineaVenta(tarjeta,"Precio unitario de compra: "+String.format(java.util.Locale.getDefault(),"%.2f",costo)+" "+moneda);
+                agregarLineaVenta(tarjeta,"Ganancia: "+String.format(java.util.Locale.getDefault(),"%.2f",ganancia)+" "+moneda);
+                agregarLineaVenta(tarjeta,"Garantía: "+garantia+" días");
+                agregarLineaVenta(tarjeta,"Fecha: "+fecha);
+                agregarLineaVenta(tarjeta,"Vencimiento de garantía: "+vencimiento);
+
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-                p.setMargins(0,7,0,9);
-                lista.addView(item,p);
+                p.setMargins(0,8,0,12);
+                lista.addView(tarjeta,p);
             } while(c.moveToNext());
         }
         c.close();
@@ -552,6 +576,15 @@ public class MainActivity extends Activity {
         volver.setOnClickListener(v->mostrarInicio());
         lista.addView(volver);
         aplicarTema(scroll);
+    }
+
+    void agregarLineaVenta(LinearLayout tarjeta,String texto) {
+        TextView linea=new TextView(this);
+        linea.setText(texto);
+        linea.setTextSize(15);
+        linea.setTextColor(Color.rgb(235,242,250));
+        linea.setPadding(0,5,0,5);
+        tarjeta.addView(linea);
     }
 
     void mostrarGarantias() {
