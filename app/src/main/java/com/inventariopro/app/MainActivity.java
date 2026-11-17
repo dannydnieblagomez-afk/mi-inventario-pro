@@ -288,7 +288,7 @@ public class MainActivity extends Activity {
 
         LinearLayout campos = new LinearLayout(this);
         campos.setOrientation(1);
-        campos.setPadding(25,10,25,10);
+        campos.setPadding(22,18,22,18);
 
         Spinner producto = new Spinner(this);
         producto.setAdapter(new ArrayAdapter<>(this,
@@ -422,8 +422,7 @@ public class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         LinearLayout lista=new LinearLayout(this);
         lista.setOrientation(1);
-        lista.setPadding(16,18,16,18);
-        lista.setBackgroundColor(Color.rgb(18,25,35));
+        lista.setPadding(18,20,18,20);
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -432,7 +431,7 @@ public class MainActivity extends Activity {
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
         titulo.setGravity(Gravity.CENTER);
-        titulo.setPadding(0,0,0,18);
+        titulo.setPadding(0,0,0,20);
         lista.addView(titulo);
 
         Cursor c=db.getReadableDatabase().rawQuery(
@@ -449,29 +448,49 @@ public class MainActivity extends Activity {
                 double compraUsd=c.getDouble(2),compraCup=c.getDouble(3);
                 double ventaUsd=c.getDouble(4),ventaCup=c.getDouble(5);
                 String fecha=c.getString(6);
-                TextView item=new TextView(this);
-                item.setText(producto
-                    +"\\nCantidad: "+cantidad
-                    +"\\nPrecio unitario de compra (USD): "+String.format(java.util.Locale.getDefault(),"%.2f",compraUsd)
-                    +"\\nPrecio unitario de compra (CUP): "+String.format(java.util.Locale.getDefault(),"%.2f",compraCup)
-                    +"\\nPrecio unitario de venta (USD): "+String.format(java.util.Locale.getDefault(),"%.2f",ventaUsd)
-                    +"\\nPrecio unitario de venta (CUP): "+String.format(java.util.Locale.getDefault(),"%.2f",ventaCup)
-                    +"\\nFecha: "+fecha);
-                item.setTextSize(15);
-                item.setTextColor(Color.rgb(240,245,252));
-                item.setPadding(18,17,18,17);
-                item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+
+                LinearLayout tarjeta=new LinearLayout(this);
+                tarjeta.setOrientation(1);
+                tarjeta.setPadding(18,17,18,17);
+                tarjeta.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+                TextView nombre=new TextView(this);
+                nombre.setText(producto);
+                nombre.setTextSize(18);
+                nombre.setTypeface(null,Typeface.BOLD);
+                nombre.setTextColor(Color.rgb(255,255,255));
+                nombre.setPadding(0,0,0,10);
+                tarjeta.addView(nombre);
+                agregarLineaCompra(tarjeta,"Cantidad: "+cantidad);
+                agregarLineaCompra(tarjeta,"Precio unitario de compra: "+String.format(java.util.Locale.getDefault(),"%.2f USD  |  %.2f CUP",compraUsd,compraCup));
+                agregarLineaCompra(tarjeta,"Precio unitario de venta: "+String.format(java.util.Locale.getDefault(),"%.2f USD  |  %.2f CUP",ventaUsd,ventaCup));
+                agregarLineaCompra(tarjeta,"Fecha: "+fecha);
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-                p.setMargins(0,7,0,9);
-                lista.addView(item,p);
+                p.setMargins(0,0,0,15);
+                lista.addView(tarjeta,p);
             } while(c.moveToNext());
         }
         c.close();
-        Button volver=new Button(this);
-        volver.setText("Volver al inicio");
-        volver.setOnClickListener(v->mostrarInicio());
-        lista.addView(volver);
+        agregarBotonEnLista(lista,"Volver al inicio",this::mostrarInicio);
         aplicarTema(scroll);
+    }
+
+    void agregarLineaCompra(LinearLayout tarjeta,String texto) {
+        TextView linea=new TextView(this);
+        linea.setText(texto);
+        linea.setTextSize(15);
+        linea.setTextColor(Color.rgb(225,235,246));
+        linea.setPadding(0,5,0,5);
+        tarjeta.addView(linea);
+    }
+
+    void agregarBotonEnLista(LinearLayout lista,String texto,Runnable accion) {
+        Button boton=new Button(this);
+        boton.setText(texto);
+        boton.setAllCaps(false);
+        boton.setOnClickListener(v->accion.run());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(0,12,0,8);
+        lista.addView(boton,p);
     }
 
     void mostrarHistorialVentas() {
@@ -541,7 +560,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(245,247,250));
+        lista.setBackgroundColor(Color.rgb(18,25,35));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -549,7 +568,7 @@ public class MainActivity extends Activity {
         titulo.setText("CONTROL DE GARANTÍAS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(25,45,75));
+        titulo.setTextColor(Color.rgb(235,242,250));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
@@ -600,9 +619,9 @@ public class MainActivity extends Activity {
                     + "\nVencimiento: " + vencimiento
                     + "\nEstado: " + estado);
                 item.setTextSize(15);
-                item.setTextColor(Color.rgb(35,45,60));
+                item.setTextColor(Color.rgb(235,242,250));
                 item.setPadding(16,16,16,16);
-                item.setBackgroundColor(Color.WHITE);
+                item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
                 p.setMargins(0,8,0,8);
                 lista.addView(item,p);
@@ -1122,7 +1141,7 @@ public class MainActivity extends Activity {
     }
 
     void editarNota(int id,String tituloInicial,String contenidoInicial) {
-        LinearLayout campos=new LinearLayout(this);campos.setOrientation(1);campos.setPadding(20,10,20,10);
+        LinearLayout campos=new LinearLayout(this);campos.setOrientation(1);campos.setPadding(22,18,22,18);
         EditText titulo=campo("Título de la nota");titulo.setText(tituloInicial);
         EditText contenido=new EditText(this);contenido.setHint("Escribe tu nota aquí");contenido.setText(contenidoInicial);contenido.setMinLines(5);contenido.setGravity(Gravity.TOP);
         campos.addView(titulo);campos.addView(contenido);
@@ -1139,7 +1158,7 @@ public class MainActivity extends Activity {
 
         LinearLayout campos = new LinearLayout(this);
         campos.setOrientation(1);
-        campos.setPadding(20,5,20,5);
+        campos.setPadding(22,18,22,18);
 
         EditText nombre = campo("Nombre del producto");
         EditText stock = campo("Cantidad inicial");
