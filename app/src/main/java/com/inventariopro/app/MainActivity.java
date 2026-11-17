@@ -1193,7 +1193,7 @@ public class MainActivity extends Activity {
         lista.addView(titulo);
 
         Cursor c = db.getReadableDatabase().rawQuery(
-            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos ORDER BY nombre",
+            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos WHERE activo=1 ORDER BY nombre",
             null);
 
         if (c.getCount() == 0) {
