@@ -226,7 +226,7 @@ public class MainActivity extends Activity {
             SQLiteDatabase base=db.getWritableDatabase();
             base.beginTransaction();
             try {
-                Cursor c=base.rawQuery("SELECT id,stock FROM productos WHERE nombre=? COLLATE NOCASE ORDER BY id LIMIT 1",new String[]{desc});
+                Cursor c=base.rawQuery("SELECT id,stock FROM productos WHERE nombre=? COLLATE NOCASE AND activo=1 ORDER BY id LIMIT 1",new String[]{desc});
                 int id=-1,stock=0;
                 if(c.moveToFirst()){id=c.getInt(0);stock=c.getInt(1);}
                 c.close();
@@ -266,7 +266,7 @@ public class MainActivity extends Activity {
     void mostrarVentas() {
         SQLiteDatabase base = db.getReadableDatabase();
         Cursor c = base.rawQuery(
-            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos ORDER BY nombre",
+            "SELECT id,nombre,stock,costo_usd,costo_cup,venta_usd,venta_cup FROM productos WHERE activo=1 ORDER BY nombre",
             null);
 
         if (c.getCount() == 0) {
@@ -793,8 +793,8 @@ public class MainActivity extends Activity {
         double ventasCup = sumar(base,"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='CUP'");
         double gananciaUsd = sumar(base,"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='USD'");
         double gananciaCup = sumar(base,"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='CUP'");
-        double inventarioUsd = sumar(base,"SELECT COALESCE(SUM(stock*costo_usd),0) FROM productos");
-        double inventarioCup = sumar(base,"SELECT COALESCE(SUM(stock*costo_cup),0) FROM productos");
+        double inventarioUsd = sumar(base,"SELECT COALESCE(SUM(stock*costo_usd),0) FROM productos WHERE activo=1");
+        double inventarioCup = sumar(base,"SELECT COALESCE(SUM(stock*costo_cup),0) FROM productos WHERE activo=1");
 
         agregarResumen(lista,"DÓLARES (USD)",
             "Total invertido en compras: " + dinero(comprasUsd) + " USD"
@@ -1220,6 +1220,7 @@ public class MainActivity extends Activity {
             item.setTextColor(Color.rgb(235,242,250));
             item.setPadding(15,15,15,15);
             item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+            item.setOnClickListener(v -> opcionesProducto(id));
 
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 -1,-2);
@@ -1409,11 +1410,22 @@ public class MainActivity extends Activity {
     void confirmarEliminar(int id) {
         new AlertDialog.Builder(this)
             .setTitle("Eliminar producto")
-            .setMessage("¿Seguro que deseas eliminar este producto?")
-            .setPositiveButton("Eliminar",(d,w) -> {
-                db.getWritableDatabase().delete("productos","id=?",
+            .setMessage("El producto se ocultará del inventario y dejará de aparecer al registrar nuevas compras o ventas. Sus ventas anteriores, compras y garantías se conservarán. Solo puedes retirarlo cuando no queden existencias.")
+            .setPositiveButton("Retirar del inventario",(d,w) -> {
+                SQLiteDatabase base=db.getWritableDatabase();
+                Cursor c=base.rawQuery("SELECT stock FROM productos WHERE id=?",
                     new String[]{String.valueOf(id)});
+                int stock=c.moveToFirst()?c.getInt(0):-1;
+                c.close();
+                if(stock!=0){
+                    Toast.makeText(this,"Primero debe estar agotado (existencias: "+stock+").",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                ContentValues valores=new ContentValues();
+                valores.put("activo",0);
+                base.update("productos",valores,"id=?",new String[]{String.valueOf(id)});
                 mostrarInventario();
+                Toast.makeText(this,"Producto retirado. El historial y las garantías se conservaron.",Toast.LENGTH_LONG).show();
             })
             .setNegativeButton("Cancelar",null)
             .show();
@@ -1421,7 +1433,7 @@ public class MainActivity extends Activity {
 
     class DBHelper extends SQLiteOpenHelper {
         DBHelper(Context context) {
-            super(context,"inventario.db",null,5);
+            super(context,"inventario.db",null,6);
         }
 
         public void onCreate(SQLiteDatabase db) {
@@ -1432,7 +1444,7 @@ public class MainActivity extends Activity {
                 "costo_usd REAL DEFAULT 0," +
                 "costo_cup REAL DEFAULT 0," +
                 "venta_usd REAL DEFAULT 0," +
-                "venta_cup REAL DEFAULT 0)");
+                "venta_cup REAL DEFAULT 0," + "activo INTEGER NOT NULL DEFAULT 1)");
        db.execSQL("CREATE TABLE compras (" +
     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
     "producto_id INTEGER NOT NULL," +
@@ -1495,6 +1507,9 @@ public class MainActivity extends Activity {
                 db.execSQL("ALTER TABLE compras ADD COLUMN venta_usd REAL DEFAULT 0");
                 db.execSQL("ALTER TABLE compras ADD COLUMN venta_cup REAL DEFAULT 0");
                 db.execSQL("CREATE TABLE notas (id INTEGER PRIMARY KEY AUTOINCREMENT,titulo TEXT NOT NULL,contenido TEXT NOT NULL,fecha TEXT NOT NULL)");
+            }
+            if (oldVersion < 6) {
+                db.execSQL("ALTER TABLE productos ADD COLUMN activo INTEGER NOT NULL DEFAULT 1");
             }
         }
     }
