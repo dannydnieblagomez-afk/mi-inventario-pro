@@ -121,10 +121,10 @@ public class MainActivity extends Activity {
 
         String[] nombres={"▣\\nInventario","🛒\\nRegistrar compras","▤\\nHistorial compras",
             "▰\\nRegistrar ventas","▥\\nHistorial ventas","◈\\nGarantías",
-            "↗\\nRentabilidad","✎\\nNotas","▣\\nRespaldos"};
+            "↗\\nRentabilidad","✎\\nNotas","▣\\nRespaldos","◈\\nFondos de ahorro"};
         Runnable[] acciones={this::mostrarInventario,this::mostrarCompras,this::mostrarHistorialCompras,
             this::mostrarVentas,this::mostrarHistorialVentas,this::mostrarGarantias,
-            this::mostrarRentabilidad,this::mostrarNotas,this::mostrarExportarRespaldar};
+            this::mostrarRentabilidad,this::mostrarNotas,this::mostrarExportarRespaldar,this::mostrarAhorros};
         for(int i=0;i<nombres.length;i+=2){
             LinearLayout fila=new LinearLayout(this);
             fila.setOrientation(0);
@@ -528,6 +528,7 @@ public class MainActivity extends Activity {
                 venta.put("fecha",fecha);
                 venta.put("fecha_vencimiento",vencimiento);
                 ventaId = escritura.insertOrThrow("ventas",null,venta);
+                registrarAportesAutomaticos(escritura,ventaId,(precio-costo)*unidades,usd ? "USD" : "CUP",fecha);
 
                 ContentValues cambio = new ContentValues();
                 cambio.put("stock",stocks.get(pos)-unidades);
@@ -748,6 +749,7 @@ public class MainActivity extends Activity {
                             new String[]{String.valueOf(productoId)});
                     }
                     existe.close();
+                    base.delete("ahorro_movimientos","venta_id=?",new String[]{String.valueOf(ventaId)});
                     base.delete("ventas","id=?",new String[]{String.valueOf(ventaId)});
                     base.setTransactionSuccessful();
                 } catch(Exception e) {
@@ -1278,6 +1280,77 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    String fechaActualAhorro() {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.getDefault()).format(new java.util.Date());
+    }
+    void registrarAportesAutomaticos(SQLiteDatabase base,long ventaId,double ganancia,String moneda,String fecha) {
+        if(ganancia<=0)return;
+        Cursor fondos=base.rawQuery("SELECT id,porcentaje FROM ahorro_fondos WHERE activo=1 AND moneda=? AND porcentaje>0",new String[]{moneda});
+        try { while(fondos.moveToNext()) {
+            double aporte=ganancia*fondos.getDouble(1)/100.0;if(aporte<=0)continue;
+            ContentValues m=new ContentValues();m.put("fondo_id",fondos.getInt(0));m.put("tipo","APORTE");m.put("importe",aporte);m.put("moneda",moneda);m.put("venta_id",ventaId);m.put("fecha",fecha);m.put("nota","Aporte automático de la ganancia de una venta");base.insertOrThrow("ahorro_movimientos",null,m);
+        }} finally {fondos.close();}
+    }
+    void mostrarAhorros() {
+        enInicio=false;ScrollView scroll=new ScrollView(this);LinearLayout lista=new LinearLayout(this);lista.setOrientation(1);lista.setPadding(18,20,18,24);lista.setBackgroundColor(Color.rgb(7,18,34));scroll.addView(lista);setContentView(scroll);
+        TextView t=new TextView(this);t.setText("◈  FONDOS DE AHORRO");t.setTextSize(23);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(90,200,255));t.setGravity(Gravity.CENTER);t.setPadding(0,4,0,8);lista.addView(t);
+        TextView st=new TextView(this);st.setText("Tus metas, tus planes y tu progreso");st.setTextColor(Color.rgb(174,204,229));st.setGravity(Gravity.CENTER);st.setPadding(0,0,0,18);lista.addView(st);
+        agregarBotonEnLista(lista,"＋ Crear nuevo fondo",()->editarFondoAhorro(-1,"",0,"USD",10));
+        Cursor c=db.getReadableDatabase().rawQuery("SELECT f.id,f.nombre,f.meta,f.moneda,f.porcentaje,f.activo,(SELECT COALESCE(SUM(CASE WHEN m.tipo='APORTE' THEN m.importe ELSE -m.importe END),0) FROM ahorro_movimientos m WHERE m.fondo_id=f.id) FROM ahorro_fondos f ORDER BY f.activo DESC,f.id DESC",null);
+        boolean hay=false;while(c.moveToNext()){hay=true;int id=c.getInt(0);String n=c.getString(1),mon=c.getString(3);double meta=c.getDouble(2),por=c.getDouble(4),saldo=c.getDouble(6);boolean activo=c.getInt(5)==1;
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(17,16,17,16);card.setBackground(fondoPanelTecnologico());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,8,0,12);lista.addView(card,cp);
+            TextView name=new TextView(this);name.setText(n+(activo?"":"  •  PAUSADO"));name.setTextSize(19);name.setTypeface(null,Typeface.BOLD);name.setTextColor(Color.WHITE);card.addView(name);
+            TextView amount=new TextView(this);amount.setText(dinero(saldo)+" / "+dinero(meta)+" "+mon);amount.setTextSize(17);amount.setTextColor(Color.rgb(120,210,255));amount.setPadding(0,8,0,4);card.addView(amount);
+            android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress((int)Math.max(0,Math.min(100,meta>0?saldo*100/meta:0)));card.addView(bar,new LinearLayout.LayoutParams(-1,12));
+            TextView detail=new TextView(this);detail.setText("Progreso: "+dinero(meta>0?Math.max(0,Math.min(100,saldo*100/meta)):0)+"%  •  Restante: "+dinero(Math.max(0,meta-saldo))+" "+mon+"\nAporte automático: "+dinero(por)+"% de cada ganancia en "+mon);detail.setTextColor(Color.rgb(215,234,249));detail.setPadding(0,9,0,8);card.addView(detail);
+            Button manage=new Button(this);manage.setText("Administrar fondo");manage.setAllCaps(false);manage.setOnClickListener(v->opcionesFondoAhorro(id,n,meta,mon,por,activo));card.addView(manage);
+        }c.close();
+        if(!hay){TextView empty=new TextView(this);empty.setText("Todavía no tienes metas de ahorro. Crea tu primer fondo, define una meta y el porcentaje que deseas separar de tus ganancias.");empty.setTextColor(Color.rgb(220,238,252));empty.setPadding(12,24,12,24);lista.addView(empty);}
+        agregarBotonEnLista(lista,"Volver al inicio",this::mostrarInicio);aplicarTema(scroll);
+    }
+    void opcionesFondoAhorro(int id,String nombre,double meta,String moneda,double porcentaje,boolean activo) {
+        String[] ops={"Editar nombre, meta o porcentaje","Registrar aporte manual","Registrar retiro",activo?"Pausar aportes automáticos":"Reactivar aportes automáticos","Ver movimientos","Eliminar fondo"};
+        new AlertDialog.Builder(this).setTitle(nombre).setItems(ops,(d,pos)->{
+            if(pos==0)editarFondoAhorro(id,nombre,meta,moneda,porcentaje);
+            if(pos==1)movimientoAhorro(id,moneda,"APORTE");if(pos==2)movimientoAhorro(id,moneda,"RETIRO");
+            if(pos==3){ContentValues cv=new ContentValues();cv.put("activo",activo?0:1);db.getWritableDatabase().update("ahorro_fondos",cv,"id=?",new String[]{String.valueOf(id)});mostrarAhorros();}
+            if(pos==4)verMovimientosAhorro(id,nombre,moneda);
+            if(pos==5)new AlertDialog.Builder(this).setTitle("Eliminar fondo").setMessage("Se eliminará esta meta y sus movimientos de ahorro. Las ventas y sus historiales no se modificarán. ¿Continuar?").setPositiveButton("Eliminar",(x,w)->{SQLiteDatabase b=db.getWritableDatabase();b.beginTransaction();try{b.delete("ahorro_movimientos","fondo_id=?",new String[]{String.valueOf(id)});b.delete("ahorro_fondos","id=?",new String[]{String.valueOf(id)});b.setTransactionSuccessful();}finally{b.endTransaction();}mostrarAhorros();}).setNegativeButton("Cancelar",null).show();
+        }).show();
+    }
+    void editarFondoAhorro(int id,String inicial,double metaInicial,String monedaInicial,double porcentajeInicial) {
+        LinearLayout f=new LinearLayout(this);f.setOrientation(1);f.setPadding(22,16,22,16);
+        EditText nombre=campo("Nombre de la meta (ej. Vacaciones)");nombre.setText(inicial);
+        EditText meta=campo("Cantidad que deseas alcanzar");if(metaInicial>0)meta.setText(String.valueOf(metaInicial));
+        Spinner moneda=new Spinner(this);moneda.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"USD","CUP"}));moneda.setSelection("CUP".equals(monedaInicial)?1:0);if(id>=0)moneda.setEnabled(false);
+        EditText pct=campo("Porcentaje de cada ganancia (0 a 100)");pct.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);pct.setText(String.valueOf(porcentajeInicial));
+        agregarEtiquetaFormulario(f,"NOMBRE DE LA META");f.addView(nombre);agregarEtiquetaFormulario(f,"OBJETIVO DE AHORRO");f.addView(meta);agregarEtiquetaFormulario(f,"MONEDA");f.addView(moneda);agregarEtiquetaFormulario(f,"PORCENTAJE AUTOMÁTICO DE GANANCIAS");f.addView(pct);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(id<0?"Crear fondo de ahorro":"Editar fondo de ahorro").setView(f).setPositiveButton("Guardar",null).setNegativeButton("Cancelar",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{
+            String n=nombre.getText().toString().trim();double m,p;if(n.isEmpty()){nombre.setError("Escribe un nombre para la meta");return;}
+            try{m=numero(meta);p=numero(pct);if(m<=0||p<0||p>100)throw new Exception();}catch(Exception e){Toast.makeText(this,"Introduce una meta mayor que cero y un porcentaje entre 0 y 100.",Toast.LENGTH_LONG).show();return;}
+            String mon=moneda.getSelectedItem().toString();SQLiteDatabase b=db.getWritableDatabase();double otros=0;Cursor sum=b.rawQuery("SELECT COALESCE(SUM(porcentaje),0) FROM ahorro_fondos WHERE activo=1 AND moneda=? AND id<>?",new String[]{mon,String.valueOf(id)});if(sum.moveToFirst())otros=sum.getDouble(0);sum.close();
+            if(otros+p>100.000001){Toast.makeText(this,"Los porcentajes activos en "+mon+" suman "+dinero(otros+p)+"%. El máximo conjunto es 100%. Reduce otro fondo o pausa alguno.",Toast.LENGTH_LONG).show();return;}
+            ContentValues cv=new ContentValues();cv.put("nombre",n);cv.put("meta",m);cv.put("moneda",mon);cv.put("porcentaje",p);if(id<0){cv.put("activo",1);cv.put("fecha_creacion",fechaActualAhorro());b.insert("ahorro_fondos",null,cv);}else b.update("ahorro_fondos",cv,"id=?",new String[]{String.valueOf(id)});
+            dialog.dismiss();mostrarAhorros();
+        }));dialog.show();aplicarTema(dialog.getWindow().getDecorView());
+    }
+    void movimientoAhorro(int id,String moneda,String tipo) {
+        EditText importe=campo(tipo.equals("APORTE")?"Cantidad que deseas aportar":"Cantidad que deseas retirar");
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tipo.equals("APORTE")?"Aporte manual":"Retiro del fondo").setView(importe).setPositiveButton("Guardar",null).setNegativeButton("Cancelar",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{double valor;try{valor=numero(importe);if(valor<=0)throw new Exception();}catch(Exception e){importe.setError("Introduce una cantidad válida");return;}
+            SQLiteDatabase b=db.getWritableDatabase();if(tipo.equals("RETIRO")){double saldo=saldoFondoAhorro(b,id);if(valor>saldo){importe.setError("El retiro supera el saldo disponible: "+dinero(saldo)+" "+moneda);return;}}
+            ContentValues cv=new ContentValues();cv.put("fondo_id",id);cv.put("tipo",tipo);cv.put("importe",valor);cv.put("moneda",moneda);cv.put("fecha",fechaActualAhorro());cv.put("nota",tipo.equals("APORTE")?"Aporte manual":"Retiro manual");b.insert("ahorro_movimientos",null,cv);dialog.dismiss();mostrarAhorros();
+        }));dialog.show();aplicarTema(dialog.getWindow().getDecorView());
+    }
+    double saldoFondoAhorro(SQLiteDatabase b,int id){Cursor c=b.rawQuery("SELECT COALESCE(SUM(CASE WHEN tipo='APORTE' THEN importe ELSE -importe END),0) FROM ahorro_movimientos WHERE fondo_id=?",new String[]{String.valueOf(id)});double saldo=c.moveToFirst()?c.getDouble(0):0;c.close();return saldo;}
+    void verMovimientosAhorro(int id,String nombre,String moneda) {
+        StringBuilder detalle=new StringBuilder();Cursor c=db.getReadableDatabase().rawQuery("SELECT tipo,importe,fecha,nota FROM ahorro_movimientos WHERE fondo_id=? ORDER BY id DESC",new String[]{String.valueOf(id)});
+        while(c.moveToNext())detalle.append(c.getString(0).equals("APORTE")?"+":"-").append(dinero(c.getDouble(1))).append(" ").append(moneda).append(" • ").append(c.getString(2)).append("\n").append(c.getString(3)).append("\n\n");c.close();
+        new AlertDialog.Builder(this).setTitle("Movimientos: "+nombre).setMessage(detalle.length()==0?"Todavía no hay movimientos.":detalle.toString()).setPositiveButton("Cerrar",null).show();
+    }
+
     void aviso() {
         Toast.makeText(this, "Este módulo se desarrollará próximamente",
             Toast.LENGTH_SHORT).show();
@@ -1542,7 +1615,7 @@ public class MainActivity extends Activity {
 
     class DBHelper extends SQLiteOpenHelper {
         DBHelper(Context context) {
-            super(context,"inventario.db",null,6);
+            super(context,"inventario.db",null,7);
         }
 
         public void onCreate(SQLiteDatabase db) {
@@ -1579,6 +1652,8 @@ public class MainActivity extends Activity {
            "fecha TEXT NOT NULL," +
            "fecha_vencimiento TEXT NOT NULL)");
             db.execSQL("CREATE TABLE notas (id INTEGER PRIMARY KEY AUTOINCREMENT,titulo TEXT NOT NULL,contenido TEXT NOT NULL,fecha TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE ahorro_fondos (id INTEGER PRIMARY KEY AUTOINCREMENT,nombre TEXT NOT NULL,meta REAL NOT NULL,moneda TEXT NOT NULL,porcentaje REAL NOT NULL DEFAULT 0,activo INTEGER NOT NULL DEFAULT 1,fecha_creacion TEXT NOT NULL)");
+            db.execSQL("CREATE TABLE ahorro_movimientos (id INTEGER PRIMARY KEY AUTOINCREMENT,fondo_id INTEGER NOT NULL,tipo TEXT NOT NULL,importe REAL NOT NULL,moneda TEXT NOT NULL,venta_id INTEGER DEFAULT NULL,fecha TEXT NOT NULL,nota TEXT DEFAULT '')");
         }
 
         public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
@@ -1619,6 +1694,10 @@ public class MainActivity extends Activity {
             }
             if (oldVersion < 6) {
                 db.execSQL("ALTER TABLE productos ADD COLUMN activo INTEGER NOT NULL DEFAULT 1");
+            }
+            if (oldVersion < 7) {
+                db.execSQL("CREATE TABLE ahorro_fondos (id INTEGER PRIMARY KEY AUTOINCREMENT,nombre TEXT NOT NULL,meta REAL NOT NULL,moneda TEXT NOT NULL,porcentaje REAL NOT NULL DEFAULT 0,activo INTEGER NOT NULL DEFAULT 1,fecha_creacion TEXT NOT NULL)");
+                db.execSQL("CREATE TABLE ahorro_movimientos (id INTEGER PRIMARY KEY AUTOINCREMENT,fondo_id INTEGER NOT NULL,tipo TEXT NOT NULL,importe REAL NOT NULL,moneda TEXT NOT NULL,venta_id INTEGER DEFAULT NULL,fecha TEXT NOT NULL,nota TEXT DEFAULT '')");
             }
         }
     }
