@@ -76,6 +76,13 @@ public class WarrantyNotifications {
         }
     }
 
+    public static void cancelForSale(Context context, long ventaId) {
+        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pending = pendingIntent(context,ventaId,"","");
+        alarm.cancel(pending);
+        pending.cancel();
+    }
+
     public static void scheduleAll(Context context) {
         java.io.File archivo = context.getDatabasePath("inventario.db");
         if (!archivo.exists()) return;
