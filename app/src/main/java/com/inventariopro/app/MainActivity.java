@@ -663,7 +663,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(245,247,250));
+        lista.setBackgroundColor(Color.rgb(18,25,35));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -730,9 +730,9 @@ public class MainActivity extends Activity {
         item.setText(encabezado + "\n" + detalle);
         item.setTextSize(16);
         item.setTypeface(null,Typeface.BOLD);
-        item.setTextColor(Color.rgb(35,45,60));
+        item.setTextColor(Color.rgb(235,242,250));
         item.setPadding(16,16,16,16);
-        item.setBackgroundColor(Color.WHITE);
+        item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
         p.setMargins(0,8,0,8);
         lista.addView(item,p);
@@ -750,7 +750,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(245,247,250));
+        lista.setBackgroundColor(Color.rgb(18,25,35));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -1070,7 +1070,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(245,247,250));
+        lista.setBackgroundColor(Color.rgb(18,25,35));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -1107,9 +1107,9 @@ public class MainActivity extends Activity {
             TextView item = new TextView(this);
             item.setText(nombre + "\n" + detalle);
             item.setTextSize(15);
-            item.setTextColor(Color.rgb(35,45,60));
+            item.setTextColor(Color.rgb(235,242,250));
             item.setPadding(15,15,15,15);
-            item.setBackgroundColor(Color.WHITE);
+            item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
 
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 -1,-2);
