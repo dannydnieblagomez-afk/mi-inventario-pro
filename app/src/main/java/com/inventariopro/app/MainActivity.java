@@ -315,6 +315,10 @@ public class MainActivity extends Activity {
             new String[]{"USD","CUP"}));
         agregarControlFormulario(campos,moneda);
 
+        agregarControlFormulario(campos,new TextView(this) {{ setText("Precio unitario de venta (editable)"); }});
+        EditText precioEditable = campo("Introduce el precio de esta venta");
+        agregarControlFormulario(campos,precioEditable);
+
         EditText cliente = campo("Nombre del cliente");
         agregarControlFormulario(campos,new TextView(this) {{ setText("Nombre del cliente"); }});
         agregarControlFormulario(campos,cliente);
@@ -330,8 +334,17 @@ public class MainActivity extends Activity {
         Runnable actualizar = () -> {
             int pos = producto.getSelectedItemPosition();
             existencia.setText("Existencias disponibles: " + stocks.get(pos));
+            boolean usarUsd = moneda.getSelectedItemPosition() == 0;
+            double precioGuardado = usarUsd ? ventasUsd.get(pos) : ventasCup.get(pos);
+            precioEditable.setText(precioGuardado > 0 ? String.valueOf(precioGuardado) : "");
         };
         producto.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                actualizar.run();
+            }
+            public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
+        moneda.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 actualizar.run();
             }
@@ -361,10 +374,17 @@ public class MainActivity extends Activity {
             }
 
             boolean usd = moneda.getSelectedItemPosition() == 0;
-            double precio = usd ? ventasUsd.get(pos) : ventasCup.get(pos);
+            double precio;
+            try {
+                precio = numero(precioEditable);
+                if (precio <= 0) throw new Exception();
+            } catch (Exception e) {
+                precioEditable.setError("Introduce un precio válido para esta venta");
+                return;
+            }
             double costo = usd ? costosUsd.get(pos) : costosCup.get(pos);
 
-            if (precio <= 0 || costo <= 0) {
+            if (costo <= 0) {
                 Toast.makeText(this,"Configura el costo y precio de venta del producto",Toast.LENGTH_LONG).show();
                 return;
             }
