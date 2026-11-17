@@ -541,7 +541,7 @@ public class MainActivity extends Activity {
         lista.addView(titulo);
 
         Cursor c=db.getReadableDatabase().rawQuery(
-            "SELECT producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",null);
+            "SELECT id,producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",null);
         if(!c.moveToFirst()){
             TextView vacio=new TextView(this);
             vacio.setText("Todavía no hay ventas registradas.");
@@ -550,17 +550,17 @@ public class MainActivity extends Activity {
             lista.addView(vacio);
         } else {
             do {
-                String producto=c.getString(0),cliente=c.getString(1);
-                int cantidad=c.getInt(2);
-                String moneda=c.getString(3);
-                double precio=c.getDouble(4),costo=c.getDouble(5),ganancia=c.getDouble(6);
-                int garantia=c.getInt(7);
-                String fecha=c.getString(8),vencimiento=c.getString(9);
+                int ventaId=c.getInt(0);
+                String producto=c.getString(1),cliente=c.getString(2);
+                int cantidad=c.getInt(3);
+                String moneda=c.getString(4);
+                double precio=c.getDouble(5),costo=c.getDouble(6),ganancia=c.getDouble(7);
+                int garantia=c.getInt(8);
+                String fecha=c.getString(9),vencimiento=c.getString(10);
 
                 LinearLayout tarjeta=new LinearLayout(this);
                 tarjeta.setOrientation(1);
                 tarjeta.setPadding(17,15,17,15);
-                tarjeta.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
                 android.graphics.drawable.GradientDrawable borde=
                     fondoRedondeado(Color.rgb(35,50,68));
                 borde.setStroke((int)(1.5f*getResources().getDisplayMetrics().density),
@@ -585,6 +585,12 @@ public class MainActivity extends Activity {
                 agregarLineaVenta(tarjeta,"Fecha: "+fecha);
                 agregarLineaVenta(tarjeta,"Vencimiento de garantía: "+vencimiento);
 
+                Button eliminar=new Button(this);
+                eliminar.setText("Eliminar venta / devolución");
+                eliminar.setAllCaps(false);
+                eliminar.setOnClickListener(v -> confirmarEliminarVenta(ventaId,producto,cantidad));
+                tarjeta.addView(eliminar);
+
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
                 p.setMargins(0,8,0,12);
                 lista.addView(tarjeta,p);
@@ -596,6 +602,57 @@ public class MainActivity extends Activity {
         volver.setOnClickListener(v->mostrarInicio());
         lista.addView(volver);
         aplicarTema(scroll);
+    }
+
+    void confirmarEliminarVenta(int ventaId,String producto,int cantidad) {
+        new AlertDialog.Builder(this)
+            .setTitle("Eliminar venta")
+            .setMessage("¿Confirmas que el cliente devolvió el producto? Se eliminará esta venta y se devolverán "+cantidad+" unidad(es) al inventario. Esta acción no se puede deshacer.")
+            .setPositiveButton("Confirmar devolución",(dialog,which)->{
+                SQLiteDatabase base=db.getWritableDatabase();
+                base.beginTransaction();
+                try {
+                    Cursor c=base.rawQuery(
+                        "SELECT producto_id,cantidad FROM ventas WHERE id=?",
+                        new String[]{String.valueOf(ventaId)});
+                    int productoId=-1,unidades=cantidad;
+                    if(c.moveToFirst()){
+                        productoId=c.getInt(0);
+                        unidades=c.getInt(1);
+                    } else {
+                        c.close();
+                        base.endTransaction();
+                        Toast.makeText(this,"Esta venta ya no existe.",Toast.LENGTH_LONG).show();
+                        mostrarHistorialVentas();
+                        return;
+                    }
+                    c.close();
+
+                    Cursor existe=base.rawQuery(
+                        "SELECT stock FROM productos WHERE id=?",
+                        new String[]{String.valueOf(productoId)});
+                    if(existe.moveToFirst()){
+                        int stock=existe.getInt(0);
+                        ContentValues cambio=new ContentValues();
+                        cambio.put("stock",stock+unidades);
+                        base.update("productos",cambio,"id=?",
+                            new String[]{String.valueOf(productoId)});
+                    }
+                    existe.close();
+                    base.delete("ventas","id=?",new String[]{String.valueOf(ventaId)});
+                    base.setTransactionSuccessful();
+                } catch(Exception e) {
+                    Toast.makeText(this,"No se pudo eliminar la venta: "+e.getMessage(),Toast.LENGTH_LONG).show();
+                    return;
+                } finally {
+                    if(base.inTransaction()) base.endTransaction();
+                }
+                WarrantyNotifications.cancelForSale(this,ventaId);
+                Toast.makeText(this,"Venta eliminada y existencias devueltas al inventario.",Toast.LENGTH_LONG).show();
+                mostrarHistorialVentas();
+            })
+            .setNegativeButton("Cancelar",null)
+            .show();
     }
 
     void agregarLineaVenta(LinearLayout tarjeta,String texto) {
