@@ -90,17 +90,17 @@ public class MainActivity extends Activity {
     void agregarTarjeta(LinearLayout contenedor,String texto,Runnable accion) {
         Button b=new Button(this);
         b.setText(texto);
-        b.setTextSize(15);
+        b.setTextSize(16);
         b.setTypeface(null,Typeface.BOLD);
         b.setTextColor(Color.WHITE);
         b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);
-        b.setMinHeight((int)(getResources().getDisplayMetrics().density*132));
+        b.setMinHeight((int)(getResources().getDisplayMetrics().density*158));
         b.setPadding(5,12,5,12);
         b.setBackground(fondoRedondeado(Color.rgb(39,103,165)));
         b.setOnClickListener(v -> accion.run());
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1f);
-        p.setMargins(5,7,5,7);
+        p.setMargins(6,9,6,9);
         contenedor.addView(b,p);
     }
 
@@ -174,35 +174,85 @@ public class MainActivity extends Activity {
         }
     }
     void mostrarCompras() {
-        LinearLayout campos=new LinearLayout(this); campos.setOrientation(1); campos.setPadding(20,10,20,10);
+        LinearLayout campos=new LinearLayout(this);
+        campos.setOrientation(1);
+        campos.setPadding(22,16,22,16);
+
         EditText nombre=campo("Nombre o descripción del producto");
         EditText cantidad=campo("Cantidad comprada");
         EditText compraUsd=campo("Precio unitario de compra en USD");
         EditText compraCup=campo("Precio unitario de compra en CUP");
         EditText ventaUsd=campo("Precio unitario de venta en USD");
         EditText ventaCup=campo("Precio unitario de venta en CUP");
-        campos.addView(nombre); campos.addView(cantidad); campos.addView(compraUsd); campos.addView(compraCup); campos.addView(ventaUsd); campos.addView(ventaCup);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Registrar compra").setView(campos).setPositiveButton("Guardar",null).setNegativeButton("Cancelar",null).create();
+
+        agregarEtiquetaFormulario(campos,"DATOS DEL PRODUCTO");
+        campos.addView(nombre);
+        campos.addView(cantidad);
+        agregarEtiquetaFormulario(campos,"PRECIOS DE COMPRA");
+        campos.addView(compraUsd);
+        campos.addView(compraCup);
+        agregarEtiquetaFormulario(campos,"PRECIOS DE VENTA");
+        campos.addView(ventaUsd);
+        campos.addView(ventaCup);
+
+        AlertDialog dialog=new AlertDialog.Builder(this)
+            .setTitle("Registrar compra")
+            .setView(campos)
+            .setPositiveButton("Guardar",null)
+            .setNegativeButton("Cancelar",null)
+            .create();
+
         dialog.setOnShowListener(d -> dialog.getButton(-1).setOnClickListener(v -> {
-            String desc=nombre.getText().toString().trim(); int q; double cu,cc,vu,vc;
+            String desc=nombre.getText().toString().trim();
+            int q;
+            double cu,cc,vu,vc;
             if(desc.isEmpty()){nombre.setError("Escribe el nombre o descripción");return;}
-            try{q=Integer.parseInt(cantidad.getText().toString().trim());cu=numero(compraUsd);cc=numero(compraCup);vu=numero(ventaUsd);vc=numero(ventaCup);if(q<=0||cu<=0||cc<=0||vu<=0||vc<=0)throw new Exception();}
-            catch(Exception e){Toast.makeText(this,"Introduce una cantidad y los cuatro precios mayores que cero.",Toast.LENGTH_LONG).show();return;}
-            SQLiteDatabase base=db.getWritableDatabase();base.beginTransaction();
-            try{
+            try {
+                q=Integer.parseInt(cantidad.getText().toString().trim());
+                cu=numero(compraUsd); cc=numero(compraCup);
+                vu=numero(ventaUsd); vc=numero(ventaCup);
+                if(q<=0||cu<=0||cc<=0||vu<=0||vc<=0)throw new Exception();
+            } catch(Exception e) {
+                Toast.makeText(this,"Introduce una cantidad y los cuatro precios mayores que cero.",Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            SQLiteDatabase base=db.getWritableDatabase();
+            base.beginTransaction();
+            try {
                 Cursor c=base.rawQuery("SELECT id,stock FROM productos WHERE nombre=? COLLATE NOCASE ORDER BY id LIMIT 1",new String[]{desc});
-                int id=-1,stock=0;if(c.moveToFirst()){id=c.getInt(0);stock=c.getInt(1);}c.close();
-                ContentValues p=new ContentValues();p.put("nombre",desc);p.put("stock",stock+q);p.put("costo_usd",cu);p.put("costo_cup",cc);p.put("venta_usd",vu);p.put("venta_cup",vc);
-                if(id>=0)base.update("productos",p,"id=?",new String[]{String.valueOf(id)});else id=(int)base.insertOrThrow("productos",null,p);
+                int id=-1,stock=0;
+                if(c.moveToFirst()){id=c.getInt(0);stock=c.getInt(1);}
+                c.close();
+
+                ContentValues p=new ContentValues();
+                p.put("nombre",desc); p.put("stock",stock+q);
+                p.put("costo_usd",cu); p.put("costo_cup",cc);
+                p.put("venta_usd",vu); p.put("venta_cup",vc);
+                if(id>=0)base.update("productos",p,"id=?",new String[]{String.valueOf(id)});
+                else id=(int)base.insertOrThrow("productos",null,p);
+
                 String fecha=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.getDefault()).format(new java.util.Date());
-                ContentValues reg=new ContentValues();reg.put("producto_id",id);reg.put("producto",desc);reg.put("cantidad",q);reg.put("moneda","USD/CUP");reg.put("costo_unitario",cu);reg.put("total",q*cu);reg.put("fecha",fecha);
-                reg.put("compra_usd",cu);reg.put("compra_cup",cc);reg.put("venta_usd",vu);reg.put("venta_cup",vc);base.insertOrThrow("compras",null,reg);
+                ContentValues reg=new ContentValues();
+                reg.put("producto_id",id); reg.put("producto",desc); reg.put("cantidad",q);
+                reg.put("moneda","USD/CUP"); reg.put("costo_unitario",cu);
+                reg.put("total",q*cu); reg.put("fecha",fecha);
+                reg.put("compra_usd",cu); reg.put("compra_cup",cc);
+                reg.put("venta_usd",vu); reg.put("venta_cup",vc);
+                base.insertOrThrow("compras",null,reg);
                 base.setTransactionSuccessful();
-            }catch(Exception e){Toast.makeText(this,"No se pudo guardar la compra: "+e.getMessage(),Toast.LENGTH_LONG).show();return;}
-            finally{base.endTransaction();}
-            dialog.dismiss();mostrarInicio();Toast.makeText(this,"Compra registrada y existencias actualizadas",Toast.LENGTH_LONG).show();
+            } catch(Exception e) {
+                Toast.makeText(this,"No se pudo guardar la compra: "+e.getMessage(),Toast.LENGTH_LONG).show();
+                return;
+            } finally {
+                base.endTransaction();
+            }
+            dialog.dismiss();
+            mostrarInicio();
+            Toast.makeText(this,"Compra registrada y existencias actualizadas",Toast.LENGTH_LONG).show();
         }));
-        dialog.show();aplicarTema(dialog.getWindow().getDecorView());
+        dialog.show();
+        aplicarTema(dialog.getWindow().getDecorView());
     }
 
     void mostrarVentas() {
@@ -243,10 +293,10 @@ public class MainActivity extends Activity {
         Spinner producto = new Spinner(this);
         producto.setAdapter(new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_dropdown_item,nombres));
-        campos.addView(producto);
+        agregarControlFormulario(campos,producto);
 
         TextView existencia = new TextView(this);
-        campos.addView(existencia);
+        agregarControlFormulario(campos,existencia);
 
         EditText cantidad = campo("Cantidad que se vende");
         campos.addView(cantidad);
@@ -255,19 +305,19 @@ public class MainActivity extends Activity {
         moneda.setAdapter(new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_dropdown_item,
             new String[]{"USD","CUP"}));
-        campos.addView(moneda);
+        agregarControlFormulario(campos,moneda);
 
         EditText cliente = campo("Nombre del cliente");
-        campos.addView(new TextView(this) {{ setText("Nombre del cliente"); }});
-        campos.addView(cliente);
+        agregarControlFormulario(campos,new TextView(this) {{ setText("Nombre del cliente"); }});
+        agregarControlFormulario(campos,cliente);
 
         Spinner garantia = new Spinner(this);
         String[] diasGarantia = new String[10];
         for (int i=0;i<10;i++) diasGarantia[i] = String.valueOf(i+1);
         garantia.setAdapter(new ArrayAdapter<>(this,
             android.R.layout.simple_spinner_dropdown_item,diasGarantia));
-        campos.addView(new TextView(this) {{ setText("Días de garantía"); }});
-        campos.addView(garantia);
+        agregarControlFormulario(campos,new TextView(this) {{ setText("Días de garantía"); }});
+        agregarControlFormulario(campos,garantia);
 
         Runnable actualizar = () -> {
             int pos = producto.getSelectedItemPosition();
@@ -402,10 +452,10 @@ public class MainActivity extends Activity {
                 TextView item=new TextView(this);
                 item.setText(producto
                     +"\\nCantidad: "+cantidad
-                    +"\\nPrecio unitario de compra: "+String.format(java.util.Locale.getDefault(),"%.2f USD",compraUsd)
-                    +" | "+String.format(java.util.Locale.getDefault(),"%.2f CUP",compraCup)
-                    +"\\nPrecio unitario de venta: "+String.format(java.util.Locale.getDefault(),"%.2f USD",ventaUsd)
-                    +" | "+String.format(java.util.Locale.getDefault(),"%.2f CUP",ventaCup)
+                    +"\\nPrecio unitario de compra (USD): "+String.format(java.util.Locale.getDefault(),"%.2f",compraUsd)
+                    +"\\nPrecio unitario de compra (CUP): "+String.format(java.util.Locale.getDefault(),"%.2f",compraCup)
+                    +"\\nPrecio unitario de venta (USD): "+String.format(java.util.Locale.getDefault(),"%.2f",ventaUsd)
+                    +"\\nPrecio unitario de venta (CUP): "+String.format(java.util.Locale.getDefault(),"%.2f",ventaCup)
                     +"\\nFecha: "+fecha);
                 item.setTextSize(15);
                 item.setTextColor(Color.rgb(240,245,252));
@@ -1173,11 +1223,30 @@ public class MainActivity extends Activity {
         aplicarTema(dialog.getWindow().getDecorView());
     }
 
+    void agregarControlFormulario(LinearLayout contenedor,View control) {
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(0,7,0,7);
+        contenedor.addView(control,p);
+    }
+
+    void agregarEtiquetaFormulario(LinearLayout contenedor,String texto) {
+        TextView etiqueta=new TextView(this);
+        etiqueta.setText(texto);
+        etiqueta.setTextColor(Color.rgb(115,178,235));
+        etiqueta.setTextSize(12);
+        etiqueta.setTypeface(null,Typeface.BOLD);
+        etiqueta.setPadding(2,13,2,3);
+        contenedor.addView(etiqueta);
+    }
+
     EditText campo(String pista) {
         EditText e = new EditText(this);
         e.setHint(pista);
         e.setSingleLine(true);
-        e.setPadding(10,8,10,8);
+        e.setPadding(14,13,14,13);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(0,7,0,7);
+        e.setLayoutParams(p);
         return e;
     }
 
