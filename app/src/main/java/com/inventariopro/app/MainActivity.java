@@ -50,32 +50,58 @@ public class MainActivity extends Activity {
     void mostrarInicio() {
         enInicio=true;
         ScrollView scroll=new ScrollView(this);
-        principal=new LinearLayout(this); principal.setOrientation(1); principal.setPadding(20,28,20,28);
-        scroll.addView(principal); setContentView(scroll);
-        TextView titulo=new TextView(this); titulo.setText("MI FINANZAS"); titulo.setTextSize(27); titulo.setTypeface(null,Typeface.BOLD); titulo.setGravity(Gravity.CENTER); principal.addView(titulo);
-        TextView sub=new TextView(this); sub.setText("Control de inventario, compras, ventas y ganancias"); sub.setGravity(Gravity.CENTER); sub.setPadding(0,8,0,22); principal.addView(sub);
-        HorizontalScrollView menu=new HorizontalScrollView(this); menu.setHorizontalScrollBarEnabled(false);
-        LinearLayout tarjetas=new LinearLayout(this); tarjetas.setOrientation(0); menu.addView(tarjetas);
-        agregarTarjeta(tarjetas,"📦\nInventario",this::mostrarInventario);
-        agregarTarjeta(tarjetas,"🛒\nRegistrar compras",this::mostrarCompras);
-        agregarTarjeta(tarjetas,"🧾\nHistorial compras",this::mostrarHistorialCompras);
-        agregarTarjeta(tarjetas,"💰\nRegistrar ventas",this::mostrarVentas);
-        agregarTarjeta(tarjetas,"📊\nHistorial ventas",this::mostrarHistorialVentas);
-        agregarTarjeta(tarjetas,"🛡️\nGarantías",this::mostrarGarantias);
-        agregarTarjeta(tarjetas,"📈\nRentabilidad",this::mostrarRentabilidad);
-        agregarTarjeta(tarjetas,"📝\nNotas",this::mostrarNotas);
-        agregarTarjeta(tarjetas,"💾\nRespaldos",this::mostrarExportarRespaldar);
-        principal.addView(menu);
-        TextView ayuda=new TextView(this); ayuda.setText("Desliza las tarjetas hacia la izquierda o derecha para ver todos los apartados."); ayuda.setGravity(Gravity.CENTER); ayuda.setPadding(8,14,8,8); principal.addView(ayuda);
+        principal=new LinearLayout(this);
+        principal.setOrientation(1);
+        principal.setPadding(12,22,12,22);
+        scroll.addView(principal);
+        setContentView(scroll);
+
+        TextView titulo=new TextView(this);
+        titulo.setText("MI FINANZAS");
+        titulo.setTextSize(27);
+        titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setGravity(Gravity.CENTER);
+        principal.addView(titulo);
+
+        TextView sub=new TextView(this);
+        sub.setText("Control de inventario, compras, ventas y ganancias");
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0,8,0,18);
+        principal.addView(sub);
+
+        String[] nombres={"📦\\nInventario","🛒\\nRegistrar compras","🧾\\nHistorial compras",
+            "💰\\nRegistrar ventas","📊\\nHistorial ventas","🛡️\\nGarantías",
+            "📈\\nRentabilidad","📝\\nNotas","💾\\nRespaldos"};
+        Runnable[] acciones={this::mostrarInventario,this::mostrarCompras,this::mostrarHistorialCompras,
+            this::mostrarVentas,this::mostrarHistorialVentas,this::mostrarGarantias,
+            this::mostrarRentabilidad,this::mostrarNotas,this::mostrarExportarRespaldar};
+
+        for(int i=0;i<nombres.length;i+=3){
+            LinearLayout fila=new LinearLayout(this);
+            fila.setOrientation(0);
+            for(int j=i;j<Math.min(i+3,nombres.length);j++){
+                agregarTarjeta(fila,nombres[j],acciones[j]);
+            }
+            principal.addView(fila);
+        }
         aplicarTema(scroll);
     }
 
     void agregarTarjeta(LinearLayout contenedor,String texto,Runnable accion) {
-        Button b=new Button(this); b.setText(texto); b.setTextSize(15); b.setTypeface(null,Typeface.BOLD);
-        b.setTextColor(Color.WHITE); b.setAllCaps(false); b.setGravity(Gravity.CENTER); b.setMinHeight(118);
-        b.setWidth((int)(getResources().getDisplayMetrics().density*142));
-        b.setBackground(fondoRedondeado(Color.rgb(39,103,165))); b.setOnClickListener(v -> accion.run());
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2); p.setMargins(5,8,5,8); contenedor.addView(b,p);
+        Button b=new Button(this);
+        b.setText(texto);
+        b.setTextSize(15);
+        b.setTypeface(null,Typeface.BOLD);
+        b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
+        b.setMinHeight((int)(getResources().getDisplayMetrics().density*132));
+        b.setPadding(5,12,5,12);
+        b.setBackground(fondoRedondeado(Color.rgb(39,103,165)));
+        b.setOnClickListener(v -> accion.run());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1f);
+        p.setMargins(5,7,5,7);
+        contenedor.addView(b,p);
     }
 
     void agregarBoton(String texto, Runnable accion) {
@@ -342,145 +368,122 @@ public class MainActivity extends Activity {
 
 
     void mostrarHistorialCompras() {
-        enInicio = false;
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout lista = new LinearLayout(this);
+        enInicio=false;
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout lista=new LinearLayout(this);
         lista.setOrientation(1);
-        lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(245,247,250));
+        lista.setPadding(16,18,16,18);
+        lista.setBackgroundColor(Color.rgb(18,25,35));
         scroll.addView(lista);
         setContentView(scroll);
 
-        TextView titulo = new TextView(this);
+        TextView titulo=new TextView(this);
         titulo.setText("HISTORIAL DE COMPRAS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(25,45,75));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
 
-        Cursor c = db.getReadableDatabase().rawQuery(
-            "SELECT producto,cantidad,moneda,costo_unitario,total,fecha FROM compras ORDER BY id DESC",
-            null);
-
-        if (!c.moveToFirst()) {
-            TextView vacio = new TextView(this);
+        Cursor c=db.getReadableDatabase().rawQuery(
+            "SELECT producto,cantidad,compra_usd,compra_cup,venta_usd,venta_cup,fecha FROM compras ORDER BY id DESC",null);
+        if(!c.moveToFirst()){
+            TextView vacio=new TextView(this);
             vacio.setText("Todavía no hay compras registradas.");
-            vacio.setTextSize(16);
-            vacio.setPadding(0,20,0,20);
+            vacio.setPadding(12,20,12,20);
             lista.addView(vacio);
         } else {
             do {
-                String producto = c.getString(0);
-                int cantidad = c.getInt(1);
-                String moneda = c.getString(2);
-                double costo = c.getDouble(3);
-                double total = c.getDouble(4);
-                String fecha = c.getString(5);
-
-                TextView item = new TextView(this);
+                String producto=c.getString(0);
+                int cantidad=c.getInt(1);
+                double compraUsd=c.getDouble(2),compraCup=c.getDouble(3);
+                double ventaUsd=c.getDouble(4),ventaCup=c.getDouble(5);
+                String fecha=c.getString(6);
+                TextView item=new TextView(this);
                 item.setText(producto
-                    + "\\nCantidad comprada: " + cantidad
-                    + "\\nCosto por unidad: " + String.format(java.util.Locale.getDefault(),"%.2f",costo) + " " + moneda
-                    + "\\nTotal de compra: " + String.format(java.util.Locale.getDefault(),"%.2f",total) + " " + moneda
-                    + "\\nFecha: " + fecha);
+                    +"\\nCantidad: "+cantidad
+                    +"\\nPrecio unitario de compra: "+String.format(java.util.Locale.getDefault(),"%.2f USD",compraUsd)
+                    +" | "+String.format(java.util.Locale.getDefault(),"%.2f CUP",compraCup)
+                    +"\\nPrecio unitario de venta: "+String.format(java.util.Locale.getDefault(),"%.2f USD",ventaUsd)
+                    +" | "+String.format(java.util.Locale.getDefault(),"%.2f CUP",ventaCup)
+                    +"\\nFecha: "+fecha);
                 item.setTextSize(15);
-                item.setTextColor(Color.rgb(35,45,60));
-                item.setPadding(16,16,16,16);
-                item.setBackgroundColor(Color.WHITE);
-
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
-                p.setMargins(0,8,0,8);
+                item.setTextColor(Color.rgb(240,245,252));
+                item.setPadding(18,17,18,17);
+                item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+                p.setMargins(0,7,0,9);
                 lista.addView(item,p);
-            } while (c.moveToNext());
+            } while(c.moveToNext());
         }
         c.close();
-
-        Button volver = new Button(this);
+        Button volver=new Button(this);
         volver.setText("Volver al inicio");
-        volver.setAllCaps(false);
-        volver.setOnClickListener(v -> mostrarInicio());
+        volver.setOnClickListener(v->mostrarInicio());
         lista.addView(volver);
-    
         aplicarTema(scroll);
     }
 
-
     void mostrarHistorialVentas() {
-        enInicio = false;
-        ScrollView scroll = new ScrollView(this);
-        LinearLayout lista = new LinearLayout(this);
+        enInicio=false;
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout lista=new LinearLayout(this);
         lista.setOrientation(1);
-        lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(245,247,250));
+        lista.setPadding(16,18,16,18);
+        lista.setBackgroundColor(Color.rgb(18,25,35));
         scroll.addView(lista);
         setContentView(scroll);
 
-        TextView titulo = new TextView(this);
+        TextView titulo=new TextView(this);
         titulo.setText("HISTORIAL DE VENTAS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(25,45,75));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
 
-        Cursor c = db.getReadableDatabase().rawQuery(
-            "SELECT producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",
-            null);
-
-        if (!c.moveToFirst()) {
-            TextView vacio = new TextView(this);
+        Cursor c=db.getReadableDatabase().rawQuery(
+            "SELECT producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",null);
+        if(!c.moveToFirst()){
+            TextView vacio=new TextView(this);
             vacio.setText("Todavía no hay ventas registradas.");
-            vacio.setTextSize(16);
-            vacio.setPadding(0,20,0,20);
+            vacio.setPadding(12,20,12,20);
             lista.addView(vacio);
         } else {
             do {
-                String producto = c.getString(0);
-                String cliente = c.getString(1);
-                int cantidad = c.getInt(2);
-                String moneda = c.getString(3);
-                double precio = c.getDouble(4);
-                double costo = c.getDouble(5);
-                double ganancia = c.getDouble(6);
-                int garantia = c.getInt(7);
-                String fecha = c.getString(8);
-                String vencimiento = c.getString(9);
-                double total = precio * cantidad;
-
-                TextView item = new TextView(this);
+                String producto=c.getString(0),cliente=c.getString(1);
+                int cantidad=c.getInt(2);
+                String moneda=c.getString(3);
+                double precio=c.getDouble(4),costo=c.getDouble(5),ganancia=c.getDouble(6);
+                int garantia=c.getInt(7);
+                String fecha=c.getString(8),vencimiento=c.getString(9);
+                TextView item=new TextView(this);
                 item.setText(producto
-                    + "\nCliente: " + (cliente == null || cliente.isEmpty() ? "No especificado" : cliente)
-                    + "\nCantidad: " + cantidad
-                    + "\nPrecio unitario: " + String.format(java.util.Locale.getDefault(),"%.2f",precio) + " " + moneda
-                    + "\nTotal de venta: " + String.format(java.util.Locale.getDefault(),"%.2f",total) + " " + moneda
-                    + "\nGanancia: " + String.format(java.util.Locale.getDefault(),"%.2f",ganancia) + " " + moneda
-                    + "\nGarantía: " + garantia + " días"
-                    + "\nFecha: " + fecha
-                    + "\nVence la garantía: " + vencimiento);
+                    +"\\nCliente: "+(cliente==null||cliente.isEmpty()?"No especificado":cliente)
+                    +"\\nCantidad: "+cantidad
+                    +"\\nPrecio unitario: "+String.format(java.util.Locale.getDefault(),"%.2f",precio)+" "+moneda
+                    +"\\nTotal de venta: "+String.format(java.util.Locale.getDefault(),"%.2f",precio*cantidad)+" "+moneda
+                    +"\\nCosto unitario: "+String.format(java.util.Locale.getDefault(),"%.2f",costo)+" "+moneda
+                    +"\\nGanancia: "+String.format(java.util.Locale.getDefault(),"%.2f",ganancia)+" "+moneda
+                    +"\\nGarantía: "+garantia+" días"
+                    +"\\nFecha: "+fecha
+                    +"\\nVence la garantía: "+vencimiento);
                 item.setTextSize(15);
-                item.setTextColor(Color.rgb(35,45,60));
-                item.setPadding(16,16,16,16);
-                item.setBackgroundColor(Color.WHITE);
-
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
-                p.setMargins(0,8,0,8);
+                item.setTextColor(Color.rgb(240,245,252));
+                item.setPadding(18,17,18,17);
+                item.setBackground(fondoRedondeado(Color.rgb(35,50,68)));
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+                p.setMargins(0,7,0,9);
                 lista.addView(item,p);
-            } while (c.moveToNext());
+            } while(c.moveToNext());
         }
         c.close();
-
-        Button volver = new Button(this);
+        Button volver=new Button(this);
         volver.setText("Volver al inicio");
-        volver.setAllCaps(false);
-        volver.setOnClickListener(v -> mostrarInicio());
+        volver.setOnClickListener(v->mostrarInicio());
         lista.addView(volver);
-    
         aplicarTema(scroll);
     }
-
 
     void mostrarGarantias() {
         enInicio = false;
