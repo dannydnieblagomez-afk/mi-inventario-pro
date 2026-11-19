@@ -818,6 +818,10 @@ public class MainActivity extends Activity {
 
             try {
                 java.util.Date fechaVencimiento = formato.parse(vencimiento);
+                // La garantía deja de mostrarse 7 días después de vencer.
+                // La venta y su registro histórico permanecen intactos en la base de datos.
+                long limiteVisible = fechaVencimiento.getTime() + 7L * 24L * 60L * 60L * 1000L;
+                if (ahora > limiteVisible) continue;
                 long diferencia = fechaVencimiento.getTime() - ahora;
                 String estado;
                 if (diferencia < 0) {
@@ -1197,7 +1201,9 @@ public class MainActivity extends Activity {
             Cursor version = prueba.rawQuery("PRAGMA user_version",null);
             int v = version.moveToFirst() ? version.getInt(0) : 0;
             version.close();
-            if (v != 3 && v != 4) throw new Exception("La copia no corresponde a una versión compatible de Mi Inventario Pro.");
+            // Acepta respaldos desde la versión 3 hasta la versión actual (7).
+            // SQLiteOpenHelper ejecutará las migraciones pendientes al abrir la base restaurada.
+            if (v < 3 || v > 7) throw new Exception("La versión de esta copia no es compatible con esta versión de Mi Finanzas.");
             String[][] requeridas = {
                 {"productos","id","nombre","stock","costo_usd","costo_cup","venta_usd","venta_cup"},
                 {"compras","id","producto_id","producto","cantidad","moneda","costo_unitario","total","fecha"},
