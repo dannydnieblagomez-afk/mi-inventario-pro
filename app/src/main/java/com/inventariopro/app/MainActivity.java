@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
         principal=new LinearLayout(this);
         principal.setOrientation(1);
         principal.setPadding(16,18,16,24);
-        principal.setBackgroundColor(Color.rgb(10,16,28));
+        principal.setBackgroundColor(Color.rgb(248,250,252));
         scroll.addView(principal);
         setContentView(scroll);
 
@@ -67,14 +67,14 @@ public class MainActivity extends Activity {
         marca.setText("◈  MI FINANZAS");
         marca.setTextSize(27);
         marca.setTypeface(null,Typeface.BOLD);
-        marca.setTextColor(Color.WHITE);
+        marca.setTextColor(Color.rgb(15,23,42));
         marca.setGravity(Gravity.CENTER);
         cabecera.addView(marca);
         TextView lema=new TextView(this);
         lema.setText("CONTROL INTELIGENTE DE TU NEGOCIO");
         lema.setTextSize(11);
         lema.setLetterSpacing(0.12f);
-        lema.setTextColor(Color.rgb(174,224,255));
+        lema.setTextColor(Color.rgb(100,116,139));
         lema.setGravity(Gravity.CENTER);
         lema.setPadding(0,9,0,0);
         cabecera.addView(lema);
@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         resumenTitulo.setText("RESUMEN GENERAL");
         resumenTitulo.setTextSize(14);
         resumenTitulo.setTypeface(null,Typeface.BOLD);
-        resumenTitulo.setTextColor(Color.rgb(116,169,245));
+        resumenTitulo.setTextColor(Color.rgb(37,99,235));
         resumenTitulo.setPadding(4,4,4,10);
         principal.addView(resumenTitulo);
 
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
         modulos.setText("HERRAMIENTAS DE TU NEGOCIO");
         modulos.setTextSize(14);
         modulos.setTypeface(null,Typeface.BOLD);
-        modulos.setTextColor(Color.rgb(116,169,245));
+        modulos.setTextColor(Color.rgb(37,99,235));
         modulos.setPadding(4,2,4,8);
         principal.addView(modulos);
 
@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         pie.setTextSize(10);
         pie.setLetterSpacing(0.08f);
         pie.setGravity(Gravity.CENTER);
-        pie.setTextColor(Color.rgb(100,157,198));
+        pie.setTextColor(Color.rgb(148,163,184));
         pie.setPadding(0,20,0,8);
         principal.addView(pie);
     }
@@ -147,7 +147,7 @@ public class MainActivity extends Activity {
         TextView t=new TextView(this);
         t.setText(etiqueta+"\\n"+valor);
         t.setTextSize(14);
-        t.setTextColor(Color.rgb(225,242,255));
+        t.setTextColor(Color.rgb(31,41,55));
         t.setPadding(5,8,5,8);
         t.setBackground(fondoTarjetaTecnologica());
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
@@ -158,22 +158,22 @@ public class MainActivity extends Activity {
     android.graphics.drawable.GradientDrawable fondoHeroAzul() {
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.rgb(30,64,110),Color.rgb(15,30,52)});
+            new int[]{Color.rgb(255,255,255),Color.rgb(241,245,249)});
         d.setCornerRadius(22*getResources().getDisplayMetrics().density);
         return d;
     }
 
     android.graphics.drawable.GradientDrawable fondoPanelTecnologico() {
-        android.graphics.drawable.GradientDrawable d=fondoRedondeado(Color.rgb(17,28,46));
+        android.graphics.drawable.GradientDrawable d=fondoRedondeado(Color.rgb(255,255,255));
         d.setCornerRadius(18*getResources().getDisplayMetrics().density);
-        d.setStroke((int)(1*getResources().getDisplayMetrics().density),Color.rgb(42,57,79));
+        d.setStroke((int)(1*getResources().getDisplayMetrics().density),Color.rgb(226,232,240));
         return d;
     }
 
     android.graphics.drawable.GradientDrawable fondoTarjetaTecnologica() {
-        android.graphics.drawable.GradientDrawable d=fondoRedondeado(Color.rgb(22,36,57));
+        android.graphics.drawable.GradientDrawable d=fondoRedondeado(Color.rgb(255,255,255));
         d.setCornerRadius(14*getResources().getDisplayMetrics().density);
-        d.setStroke((int)(1*getResources().getDisplayMetrics().density),Color.rgb(48,65,88));
+        d.setStroke((int)(1*getResources().getDisplayMetrics().density),Color.rgb(226,232,240));
         return d;
     }
 
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
         b.setText(texto);
         b.setTextSize(14);
         b.setTypeface(null,Typeface.BOLD);
-        b.setTextColor(Color.rgb(235,243,255));
+        b.setTextColor(Color.rgb(31,41,55));
         b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);
         b.setMinHeight((int)(getResources().getDisplayMetrics().density*104));
@@ -214,7 +214,7 @@ public class MainActivity extends Activity {
 
     android.graphics.drawable.GradientDrawable fondoAzulGradiente() {
         android.graphics.drawable.GradientDrawable fondo=new android.graphics.drawable.GradientDrawable();
-        fondo.setColor(Color.rgb(43,105,190));
+        fondo.setColor(Color.rgb(37,99,235));
         fondo.setCornerRadius(12*getResources().getDisplayMetrics().density);
         return fondo;
     }
@@ -226,16 +226,16 @@ public class MainActivity extends Activity {
         return fondo;
     }
 
-    // Tema oscuro uniforme para todas las pantallas y formularios.
+    // Tema claro minimalista uniforme para todas las pantallas y formularios.
     void aplicarTema(View vista) {
         float densidad=getResources().getDisplayMetrics().density;
         if (vista instanceof ScrollView || vista instanceof LinearLayout) {
-            vista.setBackgroundColor(Color.rgb(10,16,28));
+            vista.setBackgroundColor(Color.rgb(248,250,252));
         }
         if (vista instanceof Button) {
             Button boton=(Button)vista;
             boton.setAllCaps(false);
-            boton.setTextColor(Color.rgb(245,248,255));
+            boton.setTextColor(Color.WHITE);
             boton.setTextSize(14);
             boton.setTypeface(null,Typeface.BOLD);
             boton.setPadding(18,13,18,13);
@@ -243,28 +243,28 @@ public class MainActivity extends Activity {
             String texto=boton.getText()==null?"":boton.getText().toString();
             if(texto.toLowerCase(java.util.Locale.ROOT).contains("eliminar")
                 || texto.toLowerCase(java.util.Locale.ROOT).contains("devolución")) {
-                android.graphics.drawable.GradientDrawable alerta=fondoRedondeado(Color.rgb(91,43,52));
+                android.graphics.drawable.GradientDrawable alerta=fondoRedondeado(Color.rgb(254,226,226));
                 alerta.setCornerRadius(12*densidad);
                 boton.setBackground(alerta);
             } else {
-                android.graphics.drawable.GradientDrawable accion=fondoRedondeado(Color.rgb(43,105,190));
+                android.graphics.drawable.GradientDrawable accion=fondoRedondeado(Color.rgb(37,99,235));
                 accion.setCornerRadius(12*densidad);
                 boton.setBackground(accion);
             }
             boton.setElevation(0);
         } else if (vista instanceof EditText) {
             EditText entrada=(EditText)vista;
-            entrada.setTextColor(Color.rgb(240,245,255));
-            entrada.setHintTextColor(Color.rgb(139,154,177));
+            entrada.setTextColor(Color.rgb(31,41,55));
+            entrada.setHintTextColor(Color.rgb(148,163,184));
             entrada.setTextSize(15);
             entrada.setPadding(14,12,14,12);
-            android.graphics.drawable.GradientDrawable campo=fondoRedondeado(Color.rgb(17,28,46));
+            android.graphics.drawable.GradientDrawable campo=fondoRedondeado(Color.rgb(255,255,255));
             campo.setCornerRadius(11*densidad);
-            campo.setStroke((int)(1*densidad),Color.rgb(54,70,94));
+            campo.setStroke((int)(1*densidad),Color.rgb(226,232,240));
             entrada.setBackground(campo);
         } else if (vista instanceof TextView) {
             TextView texto=(TextView)vista;
-            texto.setTextColor(Color.rgb(222,231,244));
+            texto.setTextColor(Color.rgb(55,65,81));
             texto.setTextSize(14);
             String contenido=texto.getText()==null?"":texto.getText().toString();
             if(contenido.contains("\\n")) {
@@ -273,14 +273,14 @@ public class MainActivity extends Activity {
                 texto.setElevation(0);
             } else if(contenido.equals(contenido.toUpperCase(java.util.Locale.ROOT))
                 && contenido.length()>3 && contenido.length()<42) {
-                texto.setTextColor(Color.rgb(116,169,245));
+                texto.setTextColor(Color.rgb(37,99,235));
                 texto.setTypeface(null,Typeface.BOLD);
                 texto.setLetterSpacing(0.025f);
             }
         } else if(vista instanceof Spinner) {
-            android.graphics.drawable.GradientDrawable selector=fondoRedondeado(Color.rgb(17,28,46));
+            android.graphics.drawable.GradientDrawable selector=fondoRedondeado(Color.rgb(255,255,255));
             selector.setCornerRadius(11*densidad);
-            selector.setStroke((int)(1*densidad),Color.rgb(54,70,94));
+            selector.setStroke((int)(1*densidad),Color.rgb(226,232,240));
             vista.setBackground(selector);
             vista.setPadding(8,6,8,6);
         }
@@ -597,7 +597,7 @@ public class MainActivity extends Activity {
                 LinearLayout tarjeta=new LinearLayout(this);
                 tarjeta.setOrientation(1);
                 tarjeta.setPadding(18,17,18,17);
-                tarjeta.setBackground(fondoRedondeado(Color.rgb(17,28,46)));
+                tarjeta.setBackground(fondoRedondeado(Color.rgb(255,255,255)));
                 TextView nombre=new TextView(this);
                 nombre.setText(producto);
                 nombre.setTextSize(18);
@@ -623,7 +623,7 @@ public class MainActivity extends Activity {
         TextView linea=new TextView(this);
         linea.setText(texto);
         linea.setTextSize(15);
-        linea.setTextColor(Color.rgb(225,242,255));
+        linea.setTextColor(Color.rgb(31,41,55));
         linea.setPadding(0,5,0,5);
         tarjeta.addView(linea);
     }
@@ -644,7 +644,7 @@ public class MainActivity extends Activity {
         LinearLayout lista=new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(16,18,16,18);
-        lista.setBackgroundColor(Color.rgb(10,16,28));
+        lista.setBackgroundColor(Color.rgb(248,250,252));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -662,7 +662,7 @@ public class MainActivity extends Activity {
         if(!c.moveToFirst()){
             TextView vacio=new TextView(this);
             vacio.setText("Todavía no hay ventas registradas.");
-            vacio.setTextColor(Color.rgb(225,242,255));
+            vacio.setTextColor(Color.rgb(31,41,55));
             vacio.setPadding(12,20,12,20);
             lista.addView(vacio);
         } else {
@@ -679,7 +679,7 @@ public class MainActivity extends Activity {
                 tarjeta.setOrientation(1);
                 tarjeta.setPadding(17,15,17,15);
                 android.graphics.drawable.GradientDrawable borde=
-                    fondoRedondeado(Color.rgb(17,28,46));
+                    fondoRedondeado(Color.rgb(255,255,255));
                 borde.setStroke((int)(1.5f*getResources().getDisplayMetrics().density),
                     Color.rgb(54,76,105));
                 tarjeta.setBackground(borde);
@@ -854,7 +854,7 @@ public class MainActivity extends Activity {
         TextView linea=new TextView(this);
         linea.setText(texto);
         linea.setTextSize(15);
-        linea.setTextColor(Color.rgb(235,246,255));
+        linea.setTextColor(Color.rgb(31,41,55));
         linea.setPadding(0,5,0,5);
         tarjeta.addView(linea);
     }
@@ -865,7 +865,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(10,16,28));
+        lista.setBackgroundColor(Color.rgb(248,250,252));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -873,7 +873,7 @@ public class MainActivity extends Activity {
         titulo.setText("CONTROL DE GARANTÍAS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(235,246,255));
+        titulo.setTextColor(Color.rgb(31,41,55));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
@@ -928,9 +928,9 @@ public class MainActivity extends Activity {
                     + "\nVencimiento: " + vencimiento
                     + "\nEstado: " + estado);
                 item.setTextSize(15);
-                item.setTextColor(Color.rgb(235,246,255));
+                item.setTextColor(Color.rgb(31,41,55));
                 item.setPadding(16,16,16,16);
-                item.setBackground(fondoRedondeado(Color.rgb(17,28,46)));
+                item.setBackground(fondoRedondeado(Color.rgb(255,255,255)));
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
                 p.setMargins(0,8,0,8);
                 lista.addView(item,p);
@@ -972,7 +972,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(10,16,28));
+        lista.setBackgroundColor(Color.rgb(248,250,252));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -980,7 +980,7 @@ public class MainActivity extends Activity {
         titulo.setText("INVERSIÓN Y RENTABILIDAD");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(116,169,245));
+        titulo.setTextColor(Color.rgb(37,99,235));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
@@ -1039,9 +1039,9 @@ public class MainActivity extends Activity {
         item.setText(encabezado + "\n" + detalle);
         item.setTextSize(16);
         item.setTypeface(null,Typeface.BOLD);
-        item.setTextColor(Color.rgb(235,246,255));
+        item.setTextColor(Color.rgb(31,41,55));
         item.setPadding(16,16,16,16);
-        item.setBackground(fondoRedondeado(Color.rgb(17,28,46)));
+        item.setBackground(fondoRedondeado(Color.rgb(255,255,255)));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2);
         p.setMargins(0,8,0,8);
         lista.addView(item,p);
@@ -1059,7 +1059,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(10,16,28));
+        lista.setBackgroundColor(Color.rgb(248,250,252));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -1067,7 +1067,7 @@ public class MainActivity extends Activity {
         titulo.setText("EXPORTAR Y RESPALDAR DATOS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(116,169,245));
+        titulo.setTextColor(Color.rgb(37,99,235));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
@@ -1383,8 +1383,8 @@ public class MainActivity extends Activity {
         }} finally {fondos.close();}
     }
     void mostrarAhorros() {
-        enInicio=false;ScrollView scroll=new ScrollView(this);LinearLayout lista=new LinearLayout(this);lista.setOrientation(1);lista.setPadding(18,20,18,24);lista.setBackgroundColor(Color.rgb(10,16,28));scroll.addView(lista);setContentView(scroll);
-        TextView t=new TextView(this);t.setText("◈  FONDOS DE AHORRO");t.setTextSize(23);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(116,169,245));t.setGravity(Gravity.CENTER);t.setPadding(0,4,0,8);lista.addView(t);
+        enInicio=false;ScrollView scroll=new ScrollView(this);LinearLayout lista=new LinearLayout(this);lista.setOrientation(1);lista.setPadding(18,20,18,24);lista.setBackgroundColor(Color.rgb(248,250,252));scroll.addView(lista);setContentView(scroll);
+        TextView t=new TextView(this);t.setText("◈  FONDOS DE AHORRO");t.setTextSize(23);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(37,99,235));t.setGravity(Gravity.CENTER);t.setPadding(0,4,0,8);lista.addView(t);
         TextView st=new TextView(this);st.setText("Tus metas, tus planes y tu progreso");st.setTextColor(Color.rgb(174,204,229));st.setGravity(Gravity.CENTER);st.setPadding(0,0,0,18);lista.addView(st);
         agregarBotonEnLista(lista,"＋ Crear nuevo fondo",()->editarFondoAhorro(-1,"",0,"USD",10));
         Cursor c=db.getReadableDatabase().rawQuery("SELECT f.id,f.nombre,f.meta,f.moneda,f.porcentaje,f.activo,(SELECT COALESCE(SUM(CASE WHEN m.tipo='APORTE' THEN m.importe ELSE -m.importe END),0) FROM ahorro_movimientos m WHERE m.fondo_id=f.id) FROM ahorro_fondos f ORDER BY f.activo DESC,f.id DESC",null);
@@ -1452,7 +1452,7 @@ public class MainActivity extends Activity {
         LinearLayout lista = new LinearLayout(this);
         lista.setOrientation(1);
         lista.setPadding(20,20,20,20);
-        lista.setBackgroundColor(Color.rgb(10,16,28));
+        lista.setBackgroundColor(Color.rgb(248,250,252));
         scroll.addView(lista);
         setContentView(scroll);
 
@@ -1460,7 +1460,7 @@ public class MainActivity extends Activity {
         titulo.setText("INVENTARIO");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(116,169,245));
+        titulo.setTextColor(Color.rgb(37,99,235));
         titulo.setGravity(Gravity.CENTER);
         lista.addView(titulo);
 
@@ -1489,9 +1489,9 @@ public class MainActivity extends Activity {
             TextView item = new TextView(this);
             item.setText(nombre + "\n" + detalle);
             item.setTextSize(15);
-            item.setTextColor(Color.rgb(235,246,255));
+            item.setTextColor(Color.rgb(31,41,55));
             item.setPadding(15,15,15,15);
-            item.setBackground(fondoRedondeado(Color.rgb(17,28,46)));
+            item.setBackground(fondoRedondeado(Color.rgb(255,255,255)));
             item.setOnClickListener(v -> opcionesProducto(id));
 
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
@@ -1634,7 +1634,7 @@ public class MainActivity extends Activity {
     void agregarEtiquetaFormulario(LinearLayout contenedor,String texto) {
         TextView etiqueta=new TextView(this);
         etiqueta.setText(texto);
-        etiqueta.setTextColor(Color.rgb(69,190,255));
+        etiqueta.setTextColor(Color.rgb(37,99,235));
         etiqueta.setTextSize(12);
         etiqueta.setTypeface(null,Typeface.BOLD);
         etiqueta.setPadding(2,13,2,3);
