@@ -695,6 +695,12 @@ public class MainActivity extends Activity {
                 agregarLineaVenta(tarjeta,"Fecha: "+fecha);
                 agregarLineaVenta(tarjeta,"Vencimiento de garantía: "+vencimiento);
 
+                Button editar=new Button(this);
+                editar.setText("Editar venta");
+                editar.setAllCaps(false);
+                editar.setOnClickListener(v -> editarVenta(ventaId));
+                tarjeta.addView(editar);
+
                 Button eliminar=new Button(this);
                 eliminar.setText("Eliminar venta / devolución");
                 eliminar.setAllCaps(false);
@@ -712,6 +718,77 @@ public class MainActivity extends Activity {
         volver.setOnClickListener(v->mostrarInicio());
         lista.addView(volver);
         aplicarTema(scroll);
+    }
+
+
+    void editarVenta(int ventaId) {
+        SQLiteDatabase base=db.getReadableDatabase();
+        Cursor c=base.rawQuery("SELECT cliente,moneda,precio_unitario,costo_unitario,cantidad,garantia_dias,fecha FROM ventas WHERE id=?",new String[]{String.valueOf(ventaId)});
+        if(!c.moveToFirst()){c.close();return;}
+        String clienteActual=c.getString(0),monedaActual=c.getString(1),fecha=c.getString(6);
+        double precioActual=c.getDouble(2),costo=c.getDouble(3);
+        int cantidad=c.getInt(4),diasActuales=c.getInt(5);
+        c.close();
+
+        LinearLayout campos=new LinearLayout(this);
+        campos.setOrientation(1);
+        campos.setPadding(22,18,22,18);
+        EditText cliente=campo("Nombre del cliente");
+        cliente.setText(clienteActual==null?"":clienteActual);
+        EditText precio=campo("Precio unitario de venta");
+        precio.setText(String.valueOf(precioActual));
+        Spinner garantia=new Spinner(this);
+        String[] opciones=new String[10];
+        for(int i=0;i<10;i++)opciones[i]=String.valueOf(i+1);
+        garantia.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,opciones));
+        garantia.setSelection(Math.max(0,Math.min(9,diasActuales-1)));
+        TextView info=new TextView(this);
+        info.setText("Cantidad: "+cantidad+"   •   Moneda: "+monedaActual+"\\nEl cambio recalculará la ganancia y los aportes automáticos.");
+        info.setPadding(4,8,4,12);
+        campos.addView(cliente);
+        campos.addView(precio);
+        campos.addView(info);
+        agregarEtiquetaFormulario(campos,"DURACIÓN DE LA GARANTÍA");
+        campos.addView(garantia);
+
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Editar venta").setView(campos).setPositiveButton("Guardar cambios",null).setNegativeButton("Cancelar",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{
+            double nuevoPrecio;
+            try{nuevoPrecio=numero(precio);if(nuevoPrecio<=0)throw new Exception();}
+            catch(Exception e){precio.setError("Introduce un precio válido");return;}
+            int nuevosDias=Integer.parseInt(garantia.getSelectedItem().toString());
+            java.text.SimpleDateFormat formato=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.getDefault());
+            java.util.Calendar cal=java.util.Calendar.getInstance();
+            try{cal.setTime(formato.parse(fecha));}catch(Exception ignored){}
+            cal.add(java.util.Calendar.DAY_OF_YEAR,nuevosDias);
+            cal.set(java.util.Calendar.HOUR_OF_DAY,17);cal.set(java.util.Calendar.MINUTE,0);cal.set(java.util.Calendar.SECOND,0);cal.set(java.util.Calendar.MILLISECOND,0);
+            String vencimiento=formato.format(cal.getTime());
+            double nuevaGanancia=(nuevoPrecio-costo)*cantidad;
+            SQLiteDatabase escritura=db.getWritableDatabase();
+            escritura.beginTransaction();
+            try{
+                ContentValues valores=new ContentValues();
+                valores.put("cliente",cliente.getText().toString().trim());
+                valores.put("precio_unitario",nuevoPrecio);
+                valores.put("ganancia",nuevaGanancia);
+                valores.put("garantia_dias",nuevosDias);
+                valores.put("fecha_vencimiento",vencimiento);
+                escritura.update("ventas",valores,"id=?",new String[]{String.valueOf(ventaId)});
+                escritura.delete("ahorro_movimientos","venta_id=?",new String[]{String.valueOf(ventaId)});
+                registrarAportesAutomaticos(escritura,ventaId,nuevaGanancia,monedaActual,fecha);
+                escritura.setTransactionSuccessful();
+            }catch(Exception e){Toast.makeText(this,"No se pudieron guardar los cambios: "+e.getMessage(),Toast.LENGTH_LONG).show();return;}
+            finally{if(escritura.inTransaction())escritura.endTransaction();}
+            WarrantyNotifications.cancelForSale(this,ventaId);
+            Cursor venta=escritura.rawQuery("SELECT producto,cliente,fecha_vencimiento FROM ventas WHERE id=?",new String[]{String.valueOf(ventaId)});
+            if(venta.moveToFirst())WarrantyNotifications.scheduleForSale(this,ventaId,venta.getString(0),venta.getString(1),venta.getString(2));
+            venta.close();
+            dialog.dismiss();
+            Toast.makeText(this,"Venta actualizada correctamente",Toast.LENGTH_SHORT).show();
+            mostrarHistorialVentas();
+        }));
+        dialog.show();
+        aplicarTema(dialog.getWindow().getDecorView());
     }
 
     void confirmarEliminarVenta(int ventaId,String producto,int cantidad) {
