@@ -49,99 +49,48 @@ public class MainActivity extends Activity {
 
     void mostrarInicio() {
         enInicio=true;
-        ScrollView scroll=new ScrollView(this);
-        scroll.setFillViewport(true);
-        principal=new LinearLayout(this);
-        principal.setOrientation(1);
-        principal.setPadding(16,18,16,24);
-        principal.setBackgroundColor(Color.rgb(248,250,252));
-        scroll.addView(principal);
-        setContentView(scroll);
-
-        LinearLayout cabecera=new LinearLayout(this);
-        cabecera.setOrientation(1);
-        cabecera.setGravity(Gravity.CENTER);
-        cabecera.setPadding(20,24,20,24);
-        cabecera.setBackground(fondoHeroAzul());
-        TextView marca=new TextView(this);
-        marca.setText("◈  MI FINANZAS");
-        marca.setTextSize(27);
-        marca.setTypeface(null,Typeface.BOLD);
-        marca.setTextColor(Color.rgb(15,23,42));
-        marca.setGravity(Gravity.CENTER);
-        cabecera.addView(marca);
-        TextView lema=new TextView(this);
-        lema.setText("CONTROL INTELIGENTE DE TU NEGOCIO");
-        lema.setTextSize(11);
-        lema.setLetterSpacing(0.12f);
-        lema.setTextColor(Color.rgb(100,116,139));
-        lema.setGravity(Gravity.CENTER);
-        lema.setPadding(0,9,0,0);
-        cabecera.addView(lema);
-        LinearLayout.LayoutParams pc=new LinearLayout.LayoutParams(-1,-2);
-        pc.setMargins(0,0,0,20);
-        principal.addView(cabecera,pc);
-
-        TextView resumenTitulo=new TextView(this);
-        resumenTitulo.setText("RESUMEN GENERAL");
-        resumenTitulo.setTextSize(14);
-        resumenTitulo.setTypeface(null,Typeface.BOLD);
-        resumenTitulo.setTextColor(Color.rgb(37,99,235));
-        resumenTitulo.setPadding(4,4,4,10);
-        principal.addView(resumenTitulo);
-
-        double totalInventarioUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(stock*costo_usd),0) FROM productos WHERE activo=1");
-        double totalVentasUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='USD'");
-        double totalComprasUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(total),0) FROM compras WHERE moneda='USD'");
-        double gananciaUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='USD'");
-        double totalInventarioCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(stock*costo_cup),0) FROM productos WHERE activo=1");
-        double totalVentasCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='CUP'");
-        double totalComprasCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(total),0) FROM compras WHERE moneda='CUP'");
-        double gananciaCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='CUP'");
-
-        LinearLayout panel=new LinearLayout(this);
-        panel.setOrientation(1);
-        panel.setPadding(17,15,17,15);
-        panel.setBackground(fondoPanelTecnologico());
-        agregarDatoPanel(panel,"▣  Valor del inventario","USD  "+dinero(totalInventarioUsd)+"     |     CUP  "+dinero(totalInventarioCup));
-        agregarDatoPanel(panel,"▤  Total de ventas","USD  "+dinero(totalVentasUsd)+"     |     CUP  "+dinero(totalVentasCup));
-        agregarDatoPanel(panel,"▧  Total de compras","USD  "+dinero(totalComprasUsd)+"     |     CUP  "+dinero(totalComprasCup));
-        agregarDatoPanel(panel,"↗  Ganancia registrada","USD  "+dinero(gananciaUsd)+"     |     CUP  "+dinero(gananciaCup));
-        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);
-        pp.setMargins(0,0,0,20);
-        principal.addView(panel,pp);
-
-        TextView modulos=new TextView(this);
-        modulos.setText("HERRAMIENTAS DE TU NEGOCIO");
-        modulos.setTextSize(14);
-        modulos.setTypeface(null,Typeface.BOLD);
-        modulos.setTextColor(Color.rgb(37,99,235));
-        modulos.setPadding(4,2,4,8);
-        principal.addView(modulos);
-
-        String[] nombres={"▣\\nInventario","🛒\\nRegistrar compras","▤\\nHistorial compras",
-            "▰\\nRegistrar ventas","▥\\nHistorial ventas","◈\\nGarantías",
-            "↗\\nRentabilidad","✎\\nNotas","▣\\nRespaldos","◈\\nFondos de ahorro"};
-        Runnable[] acciones={this::mostrarInventario,this::mostrarCompras,this::mostrarHistorialCompras,
-            this::mostrarVentas,this::mostrarHistorialVentas,this::mostrarGarantias,
-            this::mostrarRentabilidad,this::mostrarNotas,this::mostrarExportarRespaldar,this::mostrarAhorros};
-        for(int i=0;i<nombres.length;i+=2){
-            LinearLayout fila=new LinearLayout(this);
-            fila.setOrientation(0);
-            agregarTarjeta(fila,nombres[i],acciones[i]);
-            if(i+1<nombres.length) agregarTarjeta(fila,nombres[i+1],acciones[i+1]);
-            principal.addView(fila);
-        }
-
-        TextView pie=new TextView(this);
-        pie.setText("SEGUIMIENTO  •  ORGANIZACIÓN  •  CRECIMIENTO");
-        pie.setTextSize(10);
-        pie.setLetterSpacing(0.08f);
-        pie.setGravity(Gravity.CENTER);
-        pie.setTextColor(Color.rgb(148,163,184));
-        pie.setPadding(0,20,0,8);
-        principal.addView(pie);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(Color.rgb(246,249,253));
+        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
+        principal=new LinearLayout(this); principal.setOrientation(1); principal.setPadding(dp(18),dp(16),dp(18),dp(18));
+        scroll.addView(principal); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        LinearLayout header=new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL); header.setPadding(dp(3),dp(7),dp(3),dp(18));
+        ImageView logo=new ImageView(this); logo.setImageResource(android.R.drawable.ic_menu_sort_by_size); logo.setColorFilter(Color.rgb(30,115,220));
+        header.addView(logo,new LinearLayout.LayoutParams(dp(46),dp(46)));
+        LinearLayout brand=new LinearLayout(this); brand.setOrientation(1); brand.setPadding(dp(12),0,0,0);
+        TextView title=new TextView(this); title.setText("Mi Finanzas"); title.setTextSize(25); title.setTypeface(null,Typeface.BOLD); title.setTextColor(Color.rgb(22,39,62)); brand.addView(title);
+        TextView sub=new TextView(this); sub.setText("Control total de tus finanzas"); sub.setTextSize(12); sub.setTextColor(Color.rgb(105,122,145)); brand.addView(sub);
+        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1f)); principal.addView(header);
+        double invUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(stock*costo_usd),0) FROM productos WHERE activo=1");
+        double ventasUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='USD'");
+        double comprasUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(total),0) FROM compras WHERE moneda='USD'");
+        double ganUsd=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='USD'");
+        double invCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(stock*costo_cup),0) FROM productos WHERE activo=1");
+        double ventasCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(precio_unitario*cantidad),0) FROM ventas WHERE moneda='CUP'");
+        double comprasCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(total),0) FROM compras WHERE moneda='CUP'");
+        double ganCup=sumar(db.getReadableDatabase(),"SELECT COALESCE(SUM(ganancia),0) FROM ventas WHERE moneda='CUP'");
+        LinearLayout balance=new LinearLayout(this); balance.setOrientation(1); balance.setPadding(dp(18),dp(16),dp(18),dp(16));
+        balance.setBackground(fondoTarjetaColor(Color.WHITE,20,Color.rgb(224,234,246))); balance.setElevation(dp(3));
+        TextView bl=new TextView(this); bl.setText("Balance general"); bl.setTextSize(14); bl.setTypeface(null,Typeface.BOLD); bl.setTextColor(Color.rgb(75,91,112)); balance.addView(bl);
+        TextView bu=new TextView(this); bu.setText("USD  "+dinero(ganUsd)); bu.setTextSize(26); bu.setTypeface(null,Typeface.BOLD); bu.setTextColor(Color.rgb(22,43,72)); bu.setPadding(0,dp(4),0,0); balance.addView(bu);
+        TextView bc=new TextView(this); bc.setText("CUP  "+dinero(ganCup)+"   •   Ganancia acumulada"); bc.setTextSize(12); bc.setTextColor(Color.rgb(24,163,112)); balance.addView(bc);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2); bp.setMargins(0,0,0,dp(20)); principal.addView(balance,bp);
+        TextView section=new TextView(this); section.setText("Tus herramientas"); section.setTextSize(18); section.setTypeface(null,Typeface.BOLD); section.setTextColor(Color.rgb(28,45,68)); section.setPadding(0,0,0,dp(7)); principal.addView(section);
+        String[] names={"Inventario","Registrar compra","Historial compras","Registrar venta","Historial ventas","Garantías","Rentabilidad","Notas","Respaldos","Fondos de ahorro"};
+        int[] icons={android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_add,android.R.drawable.ic_menu_recent_history,android.R.drawable.ic_menu_send,android.R.drawable.ic_menu_agenda,android.R.drawable.ic_menu_info_details,android.R.drawable.ic_menu_sort_by_size,android.R.drawable.ic_menu_edit,android.R.drawable.ic_menu_save,android.R.drawable.ic_menu_myplaces};
+        Runnable[] actions={this::mostrarInventario,this::mostrarCompras,this::mostrarHistorialCompras,this::mostrarVentas,this::mostrarHistorialVentas,this::mostrarGarantias,this::mostrarRentabilidad,this::mostrarNotas,this::mostrarExportarRespaldar,this::mostrarAhorros};
+        for(int i=0;i<names.length;i+=3){ LinearLayout row=new LinearLayout(this); row.setOrientation(0); for(int j=i;j<Math.min(i+3,names.length);j++) agregarTarjeta(row,names[j],icons[j],actions[j]); while(row.getChildCount()<3) row.addView(new View(this),new LinearLayout.LayoutParams(0,dp(110),1f)); principal.addView(row); }
+        LinearLayout stats=new LinearLayout(this); stats.setOrientation(1); stats.setPadding(dp(14),dp(10),dp(14),dp(10)); stats.setBackground(fondoTarjetaTecnologica());
+        agregarDatoPanel(stats,"Valor del inventario","USD "+dinero(invUsd)+"   |   CUP "+dinero(invCup));
+        agregarDatoPanel(stats,"Ventas registradas","USD "+dinero(ventasUsd)+"   |   CUP "+dinero(ventasCup));
+        agregarDatoPanel(stats,"Compras registradas","USD "+dinero(comprasUsd)+"   |   CUP "+dinero(comprasCup));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2); sp.setMargins(0,dp(12),0,dp(8)); principal.addView(stats,sp);
+        LinearLayout nav=new LinearLayout(this); nav.setGravity(Gravity.CENTER); nav.setPadding(dp(4),dp(8),dp(4),dp(8)); nav.setBackground(fondoTarjetaColor(Color.WHITE,17,Color.rgb(229,236,245)));
+        String[] navNames={"Inicio","Estadísticas","Respaldo","Más"}; int[] navIcons={android.R.drawable.ic_menu_view,android.R.drawable.ic_menu_sort_by_size,android.R.drawable.ic_menu_save,android.R.drawable.ic_menu_more};
+        for(int i=0;i<4;i++){ final int n=i; LinearLayout item=new LinearLayout(this); item.setGravity(Gravity.CENTER); item.setOrientation(1); ImageView iv=new ImageView(this); iv.setImageResource(navIcons[i]); iv.setColorFilter(i==0?Color.rgb(30,116,220):Color.rgb(120,135,154)); item.addView(iv,new LinearLayout.LayoutParams(dp(22),dp(22))); TextView tx=new TextView(this); tx.setText(navNames[i]); tx.setTextSize(10); tx.setTextColor(i==0?Color.rgb(30,116,220):Color.rgb(95,110,130)); item.addView(tx); item.setOnClickListener(v->{if(n==0)mostrarInicio();else if(n==1)mostrarRentabilidad();else if(n==2)mostrarExportarRespaldar();else new AlertDialog.Builder(this).setItems(new String[]{"Garantías","Notas","Fondos de ahorro"},(d,w)->{if(w==0)mostrarGarantias();else if(w==1)mostrarNotas();else mostrarAhorros();}).show();}); nav.addView(item,new LinearLayout.LayoutParams(0,-2,1f)); }
+        root.addView(nav,new LinearLayout.LayoutParams(-1,-2)); setContentView(root);
     }
+    int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
+    android.graphics.drawable.GradientDrawable fondoTarjetaColor(int color,int radio,int borde){ android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radio)); d.setStroke(dp(1),borde); return d; }
 
     void agregarDatoPanel(LinearLayout panel,String etiqueta,String valor) {
         TextView t=new TextView(this);
@@ -177,22 +126,13 @@ public class MainActivity extends Activity {
         return d;
     }
 
-    void agregarTarjeta(LinearLayout contenedor,String texto,Runnable accion) {
-        Button b=new Button(this);
-        b.setText(texto);
-        b.setTextSize(14);
-        b.setTypeface(null,Typeface.BOLD);
-        b.setTextColor(Color.rgb(31,41,55));
-        b.setAllCaps(false);
-        b.setGravity(Gravity.CENTER);
-        b.setMinHeight((int)(getResources().getDisplayMetrics().density*104));
-        b.setPadding(10,14,10,14);
-        b.setBackground(fondoTarjetaTecnologica());
-        b.setElevation(1);
-        b.setOnClickListener(v -> accion.run());
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1f);
-        p.setMargins(5,6,5,6);
-        contenedor.addView(b,p);
+    void agregarTarjeta(LinearLayout contenedor,String texto,int recursoIcono,Runnable accion) {
+        LinearLayout tarjeta=new LinearLayout(this); tarjeta.setOrientation(1); tarjeta.setGravity(Gravity.CENTER);
+        tarjeta.setPadding(dp(5),dp(10),dp(5),dp(9)); tarjeta.setBackground(fondoTarjetaColor(Color.WHITE,17,Color.rgb(228,236,247))); tarjeta.setElevation(dp(2));
+        ImageView icono=new ImageView(this); icono.setImageResource(recursoIcono); icono.setColorFilter(Color.rgb(35,119,220));
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(29),dp(29)); ip.setMargins(0,0,0,dp(7)); tarjeta.addView(icono,ip);
+        TextView label=new TextView(this); label.setText(texto); label.setTextSize(11); label.setTypeface(null,Typeface.BOLD); label.setTextColor(Color.rgb(35,52,75)); label.setGravity(Gravity.CENTER); tarjeta.addView(label,new LinearLayout.LayoutParams(-1,-2));
+        tarjeta.setOnClickListener(v->accion.run()); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(110),1f); p.setMargins(dp(4),dp(5),dp(4),dp(5)); contenedor.addView(tarjeta,p);
     }
 
     void agregarBoton(String texto, Runnable accion) {
