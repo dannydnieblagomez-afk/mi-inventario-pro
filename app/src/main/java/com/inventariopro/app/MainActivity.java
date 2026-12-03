@@ -120,12 +120,7 @@ public class MainActivity extends Activity {
         return d;
     }
 
-    android.graphics.drawable.GradientDrawable fondoTarjetaColor(int color,int radio,int borde) {
-        android.graphics.drawable.GradientDrawable d=fondoRedondeado(color);
-        d.setCornerRadius(dp(radio));
-        d.setStroke(dp(1),borde);
-        return d;
-    }
+
     android.graphics.drawable.GradientDrawable fondoTarjetaTecnologica() {
         return fondoTarjetaColor(Color.rgb(16,29,53),16,Color.rgb(39,59,91));
     }
