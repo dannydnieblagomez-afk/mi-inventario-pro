@@ -112,7 +112,12 @@ public class MainActivity extends Activity {
         return d;
     }
 
-    android.graphics.drawable.GradientDrawable fondoTarjetaColor(Color.WHITE,18,Color.rgb(226,235,246)) {
+    android.graphics.drawable.GradientDrawable fondoTarjetaColor(int color,int radio,int borde) {
+        android.graphics.drawable.GradientDrawable d=fondoRedondeado(color);
+        d.setCornerRadius(dp(radio));
+        d.setStroke(dp(1),borde);
+        return d;
+    }
         android.graphics.drawable.GradientDrawable d=fondoRedondeado(Color.rgb(255,255,255));
         d.setCornerRadius(18*getResources().getDisplayMetrics().density);
         d.setStroke((int)(1*getResources().getDisplayMetrics().density),Color.rgb(226,232,240));
@@ -558,94 +563,97 @@ public class MainActivity extends Activity {
         lista.addView(boton,p);
     }
 
+    int iconoProducto(String nombre) {
+        String n=nombre==null?"":nombre.toLowerCase(java.util.Locale.ROOT);
+        if(n.contains("laptop")||n.contains("notebook")||n.contains("portatil")||n.contains("portátil")||n.contains("thinkpad"))
+            return android.R.drawable.ic_menu_view;
+        if(n.contains("ssd")||n.contains("disco")||n.contains("hdd")||n.contains("almacenamiento"))
+            return android.R.drawable.ic_menu_manage;
+        if(n.contains("ram")||n.contains("memoria"))
+            return android.R.drawable.ic_menu_info_details;
+        if(n.contains("teléfono")||n.contains("telefono")||n.contains("smartphone")||n.contains("celular"))
+            return android.R.drawable.ic_menu_call;
+        if(n.contains("audífono")||n.contains("audifono")||n.contains("auricular"))
+            return android.R.drawable.ic_lock_silent_mode_off;
+        if(n.contains("reloj")||n.contains("smartwatch"))
+            return android.R.drawable.ic_menu_recent_history;
+        return android.R.drawable.ic_menu_gallery;
+    }
+
     void mostrarHistorialVentas() {
         enInicio=false;
-        ScrollView scroll=new ScrollView(this);
-        LinearLayout lista=new LinearLayout(this);
-        lista.setOrientation(1);
-        lista.setPadding(16,18,16,18);
-        lista.setBackgroundColor(Color.rgb(248,250,252));
-        scroll.addView(lista);
-        setContentView(scroll);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setBackgroundColor(Color.rgb(5,11,25));
+        LinearLayout encabezado=new LinearLayout(this); encabezado.setGravity(Gravity.CENTER_VERTICAL);
+        encabezado.setPadding(dp(18),dp(18),dp(18),dp(12));
+        TextView volver=new TextView(this); volver.setText("‹"); volver.setTextSize(36); volver.setTextColor(Color.WHITE);
+        volver.setGravity(Gravity.CENTER); encabezado.addView(volver,new LinearLayout.LayoutParams(dp(42),dp(44)));
+        volver.setOnClickListener(v->mostrarInicio());
+        TextView titulo=new TextView(this); titulo.setText("Historial de Ventas"); titulo.setTextSize(21); titulo.setTypeface(null,Typeface.BOLD);
+        titulo.setTextColor(Color.WHITE); titulo.setGravity(Gravity.CENTER); encabezado.addView(titulo,new LinearLayout.LayoutParams(0,-2,1f));
+        View espacio=new View(this); encabezado.addView(espacio,new LinearLayout.LayoutParams(dp(42),dp(1)));
+        root.addView(encabezado);
 
-        TextView titulo=new TextView(this);
-        titulo.setText("HISTORIAL DE VENTAS");
-        titulo.setTextSize(23);
-        titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(25,43,66));
-        titulo.setGravity(Gravity.CENTER);
-        titulo.setPadding(0,0,0,18);
-        lista.addView(titulo);
+        LinearLayout barra=new LinearLayout(this); barra.setGravity(Gravity.CENTER_VERTICAL); barra.setPadding(dp(13),dp(3),dp(13),dp(3));
+        android.graphics.drawable.GradientDrawable bgBuscar=fondoTarjetaColor(Color.rgb(16,29,51),15,Color.rgb(43,61,91));
+        barra.setBackground(bgBuscar);
+        EditText buscar=new EditText(this); buscar.setSingleLine(true); buscar.setTextSize(15); buscar.setHint("Buscar ventas...");
+        buscar.setHintTextColor(Color.rgb(150,165,190)); buscar.setTextColor(Color.WHITE); buscar.setBackgroundColor(Color.TRANSPARENT);
+        buscar.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_search,0,0,0);
+        buscar.setPadding(dp(6),dp(10),dp(6),dp(10)); barra.addView(buscar,new LinearLayout.LayoutParams(0,dp(48),1f));
+        ImageButton filtro=new ImageButton(this); filtro.setImageResource(android.R.drawable.ic_menu_sort_by_size);
+        filtro.setColorFilter(Color.rgb(151,119,255)); filtro.setBackgroundColor(Color.TRANSPARENT);
+        barra.addView(filtro,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        LinearLayout.LayoutParams pBarra=new LinearLayout.LayoutParams(-1,-2); pBarra.setMargins(dp(18),dp(4),dp(18),dp(16)); root.addView(barra,pBarra);
 
-        Cursor c=db.getReadableDatabase().rawQuery(
-            "SELECT id,producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",null);
+        ScrollView scroll=new ScrollView(this); LinearLayout lista=new LinearLayout(this); lista.setOrientation(1);
+        lista.setPadding(dp(16),dp(2),dp(16),dp(20)); scroll.addView(lista);
+        Cursor c=db.getReadableDatabase().rawQuery("SELECT id,producto,cliente,cantidad,moneda,precio_unitario,costo_unitario,ganancia,garantia_dias,fecha,fecha_vencimiento FROM ventas ORDER BY id DESC",null);
         if(!c.moveToFirst()){
-            TextView vacio=new TextView(this);
-            vacio.setText("Todavía no hay ventas registradas.");
-            vacio.setTextColor(Color.rgb(31,41,55));
-            vacio.setPadding(12,20,12,20);
-            lista.addView(vacio);
+            TextView vacio=new TextView(this); vacio.setText("Todavía no hay ventas registradas."); vacio.setTextColor(Color.LTGRAY); vacio.setPadding(dp(12),dp(24),dp(12),dp(24)); lista.addView(vacio);
         } else {
             do {
-                int ventaId=c.getInt(0);
-                String producto=c.getString(1),cliente=c.getString(2);
-                int cantidad=c.getInt(3);
-                String moneda=c.getString(4);
-                double precio=c.getDouble(5),costo=c.getDouble(6),ganancia=c.getDouble(7);
-                int garantia=c.getInt(8);
-                String fecha=c.getString(9),vencimiento=c.getString(10);
-
-                LinearLayout tarjeta=new LinearLayout(this);
-                tarjeta.setOrientation(1);
-                tarjeta.setPadding(17,15,17,15);
-                android.graphics.drawable.GradientDrawable borde=
-                    fondoRedondeado(Color.rgb(255,255,255));
-                borde.setStroke((int)(1.5f*getResources().getDisplayMetrics().density),
-                    Color.rgb(54,76,105));
-                tarjeta.setBackground(borde);
-
-                TextView encabezado=new TextView(this);
-                encabezado.setText(producto);
-                encabezado.setTextSize(17);
-                encabezado.setTypeface(null,Typeface.BOLD);
-                encabezado.setTextColor(Color.rgb(25,43,66));
-                encabezado.setPadding(0,0,0,9);
-                tarjeta.addView(encabezado);
-
-                agregarLineaVenta(tarjeta,"Cliente: "+(cliente==null||cliente.isEmpty()?"No especificado":cliente));
-                agregarLineaVenta(tarjeta,"Cantidad: "+cantidad);
-                agregarLineaVenta(tarjeta,"Precio unitario de venta: "+String.format(java.util.Locale.getDefault(),"%.2f",precio)+" "+moneda);
-                agregarLineaVenta(tarjeta,"Total de venta: "+String.format(java.util.Locale.getDefault(),"%.2f",precio*cantidad)+" "+moneda);
-                agregarLineaVenta(tarjeta,"Precio unitario de compra: "+String.format(java.util.Locale.getDefault(),"%.2f",costo)+" "+moneda);
-                agregarLineaVenta(tarjeta,"Ganancia: "+String.format(java.util.Locale.getDefault(),"%.2f",ganancia)+" "+moneda);
-                agregarLineaVenta(tarjeta,"Garantía: "+garantia+" días");
-                agregarLineaVenta(tarjeta,"Fecha: "+fecha);
-                agregarLineaVenta(tarjeta,"Vencimiento de garantía: "+vencimiento);
-
-                Button editar=new Button(this);
-                editar.setText("Editar venta");
-                editar.setAllCaps(false);
-                editar.setOnClickListener(v -> editarVenta(ventaId));
-                tarjeta.addView(editar);
-
-                Button eliminar=new Button(this);
-                eliminar.setText("Eliminar venta / devolución");
-                eliminar.setAllCaps(false);
-                eliminar.setOnClickListener(v -> confirmarEliminarVenta(ventaId,producto,cantidad));
-                tarjeta.addView(eliminar);
-
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
-                p.setMargins(0,8,0,12);
-                lista.addView(tarjeta,p);
+                int ventaId=c.getInt(0); String producto=c.getString(1),cliente=c.getString(2); int cantidad=c.getInt(3);
+                String moneda=c.getString(4); double precio=c.getDouble(5),costo=c.getDouble(6),ganancia=c.getDouble(7);
+                int garantia=c.getInt(8); String fecha=c.getString(9),vencimiento=c.getString(10);
+                LinearLayout tarjeta=new LinearLayout(this); tarjeta.setOrientation(1); tarjeta.setPadding(dp(12),dp(13),dp(12),dp(12));
+                tarjeta.setBackground(fondoTarjetaColor(Color.rgb(17,29,53),19,Color.rgb(43,59,88)));
+                LinearLayout fila=new LinearLayout(this); fila.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout marcoIcono=new LinearLayout(this); marcoIcono.setGravity(Gravity.CENTER);
+                marcoIcono.setBackground(fondoTarjetaColor(Color.rgb(224,231,255),17,Color.rgb(180,195,230)));
+                ImageView imagen=new ImageView(this); imagen.setImageResource(iconoProducto(producto)); imagen.setColorFilter(Color.rgb(30,91,180));
+                marcoIcono.addView(imagen,new LinearLayout.LayoutParams(dp(55),dp(55)));
+                fila.addView(marcoIcono,new LinearLayout.LayoutParams(dp(78),dp(92)));
+                LinearLayout datos=new LinearLayout(this); datos.setOrientation(1); datos.setPadding(dp(12),0,0,0);
+                TextView nombre=new TextView(this); nombre.setText(producto); nombre.setTextSize(17); nombre.setTypeface(null,Typeface.BOLD); nombre.setTextColor(Color.WHITE); datos.addView(nombre);
+                TextView cli=new TextView(this); cli.setText("Cliente: "+(cliente==null||cliente.isEmpty()?"No especificado":cliente)); cli.setTextSize(14); cli.setTextColor(Color.rgb(205,216,235)); cli.setPadding(0,dp(4),0,0); datos.addView(cli);
+                TextView cant=new TextView(this); cant.setText("Cantidad: "+cantidad); cant.setTextSize(14); cant.setTextColor(Color.rgb(205,216,235)); cant.setPadding(0,dp(3),0,0); datos.addView(cant);
+                TextView valor=new TextView(this); valor.setText(String.format(java.util.Locale.getDefault(),"%.2f %s",precio*cantidad,moneda)); valor.setTextSize(19); valor.setTypeface(null,Typeface.BOLD); valor.setTextColor(Color.rgb(39,218,105)); valor.setPadding(0,dp(5),0,0); datos.addView(valor);
+                fila.addView(datos,new LinearLayout.LayoutParams(0,-2,1f)); tarjeta.addView(fila);
+                LinearLayout pie=new LinearLayout(this); pie.setGravity(Gravity.CENTER_VERTICAL); pie.setPadding(0,dp(10),0,0);
+                TextView fechaTxt=new TextView(this); fechaTxt.setText("▦  "+fecha); fechaTxt.setTextSize(13); fechaTxt.setTextColor(Color.rgb(205,216,235)); pie.addView(fechaTxt,new LinearLayout.LayoutParams(0,-2,1f));
+                ImageButton editar=new ImageButton(this); editar.setImageResource(android.R.drawable.ic_menu_edit); editar.setColorFilter(Color.WHITE);
+                editar.setBackground(circulo(Color.rgb(18,105,242))); editar.setPadding(dp(11),dp(11),dp(11),dp(11)); editar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                editar.setOnClickListener(v->editarVenta(ventaId));
+                LinearLayout.LayoutParams pe=new LinearLayout.LayoutParams(dp(48),dp(48)); pe.setMargins(dp(5),0,dp(5),0); pie.addView(editar,pe);
+                ImageButton eliminar=new ImageButton(this); eliminar.setImageResource(android.R.drawable.ic_menu_delete); eliminar.setColorFilter(Color.WHITE);
+                eliminar.setBackground(circulo(Color.rgb(226,42,48))); eliminar.setPadding(dp(11),dp(11),dp(11),dp(11)); eliminar.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                eliminar.setOnClickListener(v->confirmarEliminarVenta(ventaId,producto,cantidad));
+                pie.addView(eliminar,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                tarjeta.addView(pie);
+                tarjeta.setTag((producto+" "+(cliente==null?"":cliente)+" "+moneda).toLowerCase(java.util.Locale.ROOT));
+                LinearLayout.LayoutParams pt=new LinearLayout.LayoutParams(-1,-2); pt.setMargins(0,dp(5),0,dp(13)); lista.addView(tarjeta,pt);
             } while(c.moveToNext());
         }
         c.close();
-        Button volver=new Button(this);
-        volver.setText("Volver al inicio");
-        volver.setOnClickListener(v->mostrarInicio());
-        lista.addView(volver);
-        aplicarTema(scroll);
+        buscar.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence x,int st,int count,int after){} public void onTextChanged(CharSequence x,int st,int before,int count){String q=x.toString().toLowerCase(java.util.Locale.ROOT); for(int i=0;i<lista.getChildCount();i++){View v=lista.getChildAt(i); Object tag=v.getTag(); if(tag!=null)v.setVisibility(tag.toString().contains(q)?View.VISIBLE:View.GONE);}} public void afterTextChanged(android.text.Editable e){}});
+        final String[] monedaFiltro={"Todas"};
+        filtro.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Filtrar ventas").setItems(new String[]{"Todas","USD","CUP"},(d,w)->{monedaFiltro[0]=new String[]{"Todas","USD","CUP"}[w]; String q=buscar.getText().toString().toLowerCase(java.util.Locale.ROOT); for(int i=0;i<lista.getChildCount();i++){View item=lista.getChildAt(i);Object tag=item.getTag();String t=tag==null?"":tag.toString();item.setVisibility((t.contains(q)&&(monedaFiltro[0].equals("Todas")||t.contains(monedaFiltro[0].toLowerCase(java.util.Locale.ROOT))))?View.VISIBLE:View.GONE);}}).show());
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        setContentView(root);
     }
+    android.graphics.drawable.GradientDrawable circulo(int color){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setShape(android.graphics.drawable.GradientDrawable.OVAL);d.setColor(color);return d;}
+
+
 
 
     void editarVenta(int ventaId) {
