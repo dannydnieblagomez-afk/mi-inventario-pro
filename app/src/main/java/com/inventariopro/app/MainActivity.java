@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         return d;
     }
 
-    android.graphics.drawable.GradientDrawable fondoPanelTecnologico() {
+    android.graphics.drawable.GradientDrawable fondoTarjetaColor(Color.WHITE,18,Color.rgb(226,235,246)) {
         android.graphics.drawable.GradientDrawable d=fondoRedondeado(Color.rgb(255,255,255));
         d.setCornerRadius(18*getResources().getDisplayMetrics().density);
         d.setStroke((int)(1*getResources().getDisplayMetrics().density),Color.rgb(226,232,240));
@@ -169,64 +169,44 @@ public class MainActivity extends Activity {
     // Tema claro minimalista uniforme para todas las pantallas y formularios.
     void aplicarTema(View vista) {
         float densidad=getResources().getDisplayMetrics().density;
-        if (vista instanceof ScrollView || vista instanceof LinearLayout) {
-            vista.setBackgroundColor(Color.rgb(248,250,252));
-        }
-        if (vista instanceof Button) {
-            Button boton=(Button)vista;
-            boton.setAllCaps(false);
-            boton.setTextColor(Color.WHITE);
-            boton.setTextSize(14);
-            boton.setTypeface(null,Typeface.BOLD);
-            boton.setPadding(18,13,18,13);
-            boton.setMinHeight((int)(50*densidad));
-            String texto=boton.getText()==null?"":boton.getText().toString();
-            if(texto.toLowerCase(java.util.Locale.ROOT).contains("eliminar")
-                || texto.toLowerCase(java.util.Locale.ROOT).contains("devolución")) {
-                android.graphics.drawable.GradientDrawable alerta=fondoRedondeado(Color.rgb(254,226,226));
-                alerta.setCornerRadius(12*densidad);
-                boton.setBackground(alerta);
-            } else {
-                android.graphics.drawable.GradientDrawable accion=fondoRedondeado(Color.rgb(37,99,235));
-                accion.setCornerRadius(12*densidad);
-                boton.setBackground(accion);
-            }
+        if(vista instanceof ScrollView || vista instanceof LinearLayout) vista.setBackgroundColor(Color.rgb(246,249,253));
+        if(vista instanceof Button) {
+            Button boton=(Button)vista; boton.setAllCaps(false); boton.setTextSize(14);
+            boton.setTypeface(null,Typeface.BOLD); boton.setPadding(18,12,18,12);
+            boton.setMinHeight((int)(48*densidad));
+            String texto=boton.getText()==null?"":boton.getText().toString().toLowerCase(java.util.Locale.ROOT);
+            boolean peligro=texto.contains("eliminar")||texto.contains("devolución");
+            android.graphics.drawable.GradientDrawable bg=fondoRedondeado(peligro?Color.rgb(255,241,242):Color.rgb(232,242,255));
+            bg.setCornerRadius(14*densidad);
+            bg.setStroke((int)densidad,peligro?Color.rgb(254,205,211):Color.rgb(196,219,249));
+            boton.setBackground(bg);
+            boton.setTextColor(peligro?Color.rgb(190,45,62):Color.rgb(30,99,184));
             boton.setElevation(0);
-        } else if (vista instanceof EditText) {
-            EditText entrada=(EditText)vista;
-            entrada.setTextColor(Color.rgb(31,41,55));
-            entrada.setHintTextColor(Color.rgb(148,163,184));
-            entrada.setTextSize(15);
-            entrada.setPadding(14,12,14,12);
-            android.graphics.drawable.GradientDrawable campo=fondoRedondeado(Color.rgb(255,255,255));
-            campo.setCornerRadius(11*densidad);
-            campo.setStroke((int)(1*densidad),Color.rgb(226,232,240));
-            entrada.setBackground(campo);
-        } else if (vista instanceof TextView) {
-            TextView texto=(TextView)vista;
-            texto.setTextColor(Color.rgb(55,65,81));
-            texto.setTextSize(14);
-            String contenido=texto.getText()==null?"":texto.getText().toString();
-            if(contenido.contains("\\n")) {
-                texto.setPadding(15,14,15,14);
-                texto.setBackground(fondoTarjetaTecnologica());
-                texto.setElevation(0);
-            } else if(contenido.equals(contenido.toUpperCase(java.util.Locale.ROOT))
-                && contenido.length()>3 && contenido.length()<42) {
-                texto.setTextColor(Color.rgb(37,99,235));
-                texto.setTypeface(null,Typeface.BOLD);
-                texto.setLetterSpacing(0.025f);
-            }
+        } else if(vista instanceof EditText) {
+            EditText e=(EditText)vista; e.setTextColor(Color.rgb(30,45,65)); e.setHintTextColor(Color.rgb(145,158,176));
+            e.setTextSize(15); e.setPadding(dp(14),dp(13),dp(14),dp(13));
+            android.graphics.drawable.GradientDrawable bg=fondoRedondeado(Color.WHITE);
+            bg.setCornerRadius(dp(12)); bg.setStroke((int)densidad,Color.rgb(220,230,242)); e.setBackground(bg);
         } else if(vista instanceof Spinner) {
-            android.graphics.drawable.GradientDrawable selector=fondoRedondeado(Color.rgb(255,255,255));
-            selector.setCornerRadius(11*densidad);
-            selector.setStroke((int)(1*densidad),Color.rgb(226,232,240));
-            vista.setBackground(selector);
-            vista.setPadding(8,6,8,6);
+            android.graphics.drawable.GradientDrawable bg=fondoRedondeado(Color.WHITE);
+            bg.setCornerRadius(dp(12)); bg.setStroke((int)densidad,Color.rgb(220,230,242));
+            vista.setBackground(bg); vista.setPadding(dp(8),dp(7),dp(8),dp(7));
+        } else if(vista instanceof TextView) {
+            TextView t=(TextView)vista;
+            String contenido=t.getText()==null?"":t.getText().toString();
+            t.setTextColor(Color.rgb(48,64,84));
+            if(contenido.equals(contenido.toUpperCase(java.util.Locale.ROOT)) && contenido.length()>3 && contenido.length()<42) {
+                t.setTextColor(Color.rgb(31,105,194)); t.setTypeface(null,Typeface.BOLD); t.setLetterSpacing(0.02f);
+            }
+            if(contenido.contains("\n")) {
+                t.setPadding(dp(15),dp(14),dp(15),dp(14));
+                android.graphics.drawable.GradientDrawable card=fondoTarjetaColor(Color.WHITE,16,Color.rgb(226,235,246));
+                t.setBackground(card); t.setElevation(dp(1));
+            }
         }
         if(vista instanceof android.view.ViewGroup) {
-            android.view.ViewGroup grupo=(android.view.ViewGroup)vista;
-            for(int i=0;i<grupo.getChildCount();i++) aplicarTema(grupo.getChildAt(i));
+            android.view.ViewGroup g=(android.view.ViewGroup)vista;
+            for(int i=0;i<g.getChildCount();i++) aplicarTema(g.getChildAt(i));
         }
     }
     void mostrarCompras() {
@@ -542,7 +522,7 @@ public class MainActivity extends Activity {
                 nombre.setText(producto);
                 nombre.setTextSize(18);
                 nombre.setTypeface(null,Typeface.BOLD);
-                nombre.setTextColor(Color.rgb(255,255,255));
+                nombre.setTextColor(Color.rgb(25,43,66));
                 nombre.setPadding(0,0,0,10);
                 tarjeta.addView(nombre);
                 agregarLineaCompra(tarjeta,"Cantidad: "+cantidad);
@@ -592,7 +572,7 @@ public class MainActivity extends Activity {
         titulo.setText("HISTORIAL DE VENTAS");
         titulo.setTextSize(23);
         titulo.setTypeface(null,Typeface.BOLD);
-        titulo.setTextColor(Color.rgb(240,248,255));
+        titulo.setTextColor(Color.rgb(25,43,66));
         titulo.setGravity(Gravity.CENTER);
         titulo.setPadding(0,0,0,18);
         lista.addView(titulo);
@@ -628,7 +608,7 @@ public class MainActivity extends Activity {
                 encabezado.setText(producto);
                 encabezado.setTextSize(17);
                 encabezado.setTypeface(null,Typeface.BOLD);
-                encabezado.setTextColor(Color.rgb(255,255,255));
+                encabezado.setTextColor(Color.rgb(25,43,66));
                 encabezado.setPadding(0,0,0,9);
                 tarjeta.addView(encabezado);
 
@@ -1325,18 +1305,18 @@ public class MainActivity extends Activity {
     void mostrarAhorros() {
         enInicio=false;ScrollView scroll=new ScrollView(this);LinearLayout lista=new LinearLayout(this);lista.setOrientation(1);lista.setPadding(18,20,18,24);lista.setBackgroundColor(Color.rgb(248,250,252));scroll.addView(lista);setContentView(scroll);
         TextView t=new TextView(this);t.setText("◈  FONDOS DE AHORRO");t.setTextSize(23);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(37,99,235));t.setGravity(Gravity.CENTER);t.setPadding(0,4,0,8);lista.addView(t);
-        TextView st=new TextView(this);st.setText("Tus metas, tus planes y tu progreso");st.setTextColor(Color.rgb(174,204,229));st.setGravity(Gravity.CENTER);st.setPadding(0,0,0,18);lista.addView(st);
+        TextView st=new TextView(this);st.setText("Tus metas, tus planes y tu progreso");st.setTextColor(Color.rgb(105,122,145));st.setGravity(Gravity.CENTER);st.setPadding(0,0,0,18);lista.addView(st);
         agregarBotonEnLista(lista,"＋ Crear nuevo fondo",()->editarFondoAhorro(-1,"",0,"USD",10));
         Cursor c=db.getReadableDatabase().rawQuery("SELECT f.id,f.nombre,f.meta,f.moneda,f.porcentaje,f.activo,(SELECT COALESCE(SUM(CASE WHEN m.tipo='APORTE' THEN m.importe ELSE -m.importe END),0) FROM ahorro_movimientos m WHERE m.fondo_id=f.id) FROM ahorro_fondos f ORDER BY f.activo DESC,f.id DESC",null);
         boolean hay=false;while(c.moveToNext()){hay=true;int id=c.getInt(0);String n=c.getString(1),mon=c.getString(3);double meta=c.getDouble(2),por=c.getDouble(4),saldo=c.getDouble(6);boolean activo=c.getInt(5)==1;
-            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(17,16,17,16);card.setBackground(fondoPanelTecnologico());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,8,0,12);lista.addView(card,cp);
-            TextView name=new TextView(this);name.setText(n+(activo?"":"  •  PAUSADO"));name.setTextSize(19);name.setTypeface(null,Typeface.BOLD);name.setTextColor(Color.WHITE);card.addView(name);
-            TextView amount=new TextView(this);amount.setText(dinero(saldo)+" / "+dinero(meta)+" "+mon);amount.setTextSize(17);amount.setTextColor(Color.rgb(120,210,255));amount.setPadding(0,8,0,4);card.addView(amount);
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(17,16,17,16);card.setBackground(fondoTarjetaColor(Color.WHITE,18,Color.rgb(226,235,246)));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.setMargins(0,8,0,12);lista.addView(card,cp);
+            TextView name=new TextView(this);name.setText(n+(activo?"":"  •  PAUSADO"));name.setTextSize(19);name.setTypeface(null,Typeface.BOLD);name.setTextColor(Color.rgb(25,43,66));card.addView(name);
+            TextView amount=new TextView(this);amount.setText(dinero(saldo)+" / "+dinero(meta)+" "+mon);amount.setTextSize(17);amount.setTextColor(Color.rgb(31,112,202));amount.setPadding(0,8,0,4);card.addView(amount);
             android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(100);bar.setProgress((int)Math.max(0,Math.min(100,meta>0?saldo*100/meta:0)));card.addView(bar,new LinearLayout.LayoutParams(-1,12));
-            TextView detail=new TextView(this);detail.setText("Progreso: "+dinero(meta>0?Math.max(0,Math.min(100,saldo*100/meta)):0)+"%  •  Restante: "+dinero(Math.max(0,meta-saldo))+" "+mon+"\nAporte automático: "+dinero(por)+"% de cada ganancia en "+mon);detail.setTextColor(Color.rgb(215,234,249));detail.setPadding(0,9,0,8);card.addView(detail);
+            TextView detail=new TextView(this);detail.setText("Progreso: "+dinero(meta>0?Math.max(0,Math.min(100,saldo*100/meta)):0)+"%  •  Restante: "+dinero(Math.max(0,meta-saldo))+" "+mon+"\nAporte automático: "+dinero(por)+"% de cada ganancia en "+mon);detail.setTextColor(Color.rgb(74,91,113));detail.setPadding(0,9,0,8);card.addView(detail);
             Button manage=new Button(this);manage.setText("Administrar fondo");manage.setAllCaps(false);manage.setOnClickListener(v->opcionesFondoAhorro(id,n,meta,mon,por,activo));card.addView(manage);
         }c.close();
-        if(!hay){TextView empty=new TextView(this);empty.setText("Todavía no tienes metas de ahorro. Crea tu primer fondo, define una meta y el porcentaje que deseas separar de tus ganancias.");empty.setTextColor(Color.rgb(220,238,252));empty.setPadding(12,24,12,24);lista.addView(empty);}
+        if(!hay){TextView empty=new TextView(this);empty.setText("Todavía no tienes metas de ahorro. Crea tu primer fondo, define una meta y el porcentaje que deseas separar de tus ganancias.");empty.setTextColor(Color.rgb(74,91,113));empty.setPadding(12,24,12,24);lista.addView(empty);}
         agregarBotonEnLista(lista,"Volver al inicio",this::mostrarInicio);aplicarTema(scroll);
     }
     void opcionesFondoAhorro(int id,String nombre,double meta,String moneda,double porcentaje,boolean activo) {
